@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import requests
 
 BINANCE_BASE_URL = os.getenv("BINANCE_BASE_URL", "https://data-api.binance.vision")
+ALPHA_BASE_URL = os.getenv("ALPHA_BASE_URL", "https://www.binance.com")
 QUOTE_ASSET = os.getenv("QUOTE_ASSET", "USDT")
 
 MIN_DAILY_VOLUME_USD = float(os.getenv("MIN_DAILY_VOLUME_USD", "1000000"))
@@ -51,7 +52,7 @@ def get_json(url: str, params: Optional[Dict[str, Any]] = None) -> Any:
     return resp.json()
 
 
-def fetch_liquid_usdt_symbols() -> List[Dict[str, Any]]:
+def fetch_spot_usdt_symbols() -> List[Dict[str, Any]]:
     tickers = get_json(f"{BINANCE_BASE_URL}/api/v3/ticker/24hr")
     candidates = []
     for t in tickers:
@@ -70,8 +71,9 @@ def fetch_liquid_usdt_symbols() -> List[Dict[str, Any]]:
         if last_price <= 0 or quote_vol < MIN_DAILY_VOLUME_USD:
             continue
         candidates.append({
+            "market": "Spot",
             "symbol": symbol,
-            "base": base,
+            "display_name": symbol,
             "price": last_price,
             "volume_24h_usd": quote_vol,
             "change_24h_pct": price_change_pct,
@@ -80,8 +82,48 @@ def fetch_liquid_usdt_symbols() -> List[Dict[str, Any]]:
     return candidates
 
 
-def check_spread_and_depth(symbol: str) -> Optional[Dict[str, float]]:
-    book = get_json(f"{BINANCE_BASE_URL}/api/v3/depth", params={"symbol": symbol, "limit": 50})
+def fetch_alpha_usdt_symbols() -> List[Dict[str, Any]]:
+    try:
+        res = get_json(f"{ALPHA_BASE_URL}/bapi/defi/v1/public/wallet-direct/buw/wallet/cex/alpha/all/token/list")
+        tokens = res.get("data", []) if isinstance(res, dict) else []
+    except Exception as e:
+        print(f"Alpha list unavailable: {e}")
+        return []
+
+    candidates = []
+    for t in tokens:
+        alpha_id = t.get("alphaId", "")
+        token_sym = t.get("symbol", "")
+        if not alpha_id or not token_sym:
+            continue
+        try:
+            vol24 = float(t.get("volume24h", 0.0) or 0.0)
+            price = float(t.get("price", 0.0) or 0.0)
+            chg24 = float(t.get("percentChange24h", 0.0) or 0.0)
+        except (TypeError, ValueError):
+            continue
+        if price <= 0 or vol24 < MIN_DAILY_VOLUME_USD:
+            continue
+        pair_symbol = f"{alpha_id}{QUOTE_ASSET}"
+        candidates.append({
+            "market": "Alpha",
+            "symbol": pair_symbol,
+            "display_name": f"{token_sym} (Alpha)",
+            "price": price,
+            "volume_24h_usd": vol24,
+            "change_24h_pct": chg24,
+        })
+    candidates.sort(key=lambda x: x["volume_24h_usd"], reverse=True)
+    return candidates
+
+
+def check_spread_and_depth(market: str, symbol: str) -> Optional[Dict[str, float]]:
+    if market == "Alpha":
+        res = get_json(f"{ALPHA_BASE_URL}/bapi/defi/v1/public/alpha-trade/fullDepth", params={"symbol": symbol, "limit": 50})
+        book = res.get("data", {}) if isinstance(res, dict) else {}
+    else:
+        book = get_json(f"{BINANCE_BASE_URL}/api/v3/depth", params={"symbol": symbol, "limit": 50})
+
     bids = book.get("bids", [])
     asks = book.get("asks", [])
     if not bids or not asks:
@@ -108,11 +150,18 @@ def check_spread_and_depth(symbol: str) -> Optional[Dict[str, float]]:
     }
 
 
-def fetch_klines(symbol: str, interval: str, limit: int = 120) -> List[Dict[str, float]]:
-    raw = get_json(
-        f"{BINANCE_BASE_URL}/api/v3/klines",
-        params={"symbol": symbol, "interval": interval, "limit": limit},
-    )
+def fetch_klines(market: str, symbol: str, interval: str, limit: int = 120) -> List[Dict[str, float]]:
+    if market == "Alpha":
+        res = get_json(
+            f"{ALPHA_BASE_URL}/bapi/defi/v1/public/alpha-trade/klines",
+            params={"symbol": symbol, "interval": interval, "limit": limit},
+        )
+        raw = res.get("data", []) if isinstance(res, dict) else []
+    else:
+        raw = get_json(
+            f"{BINANCE_BASE_URL}/api/v3/klines",
+            params={"symbol": symbol, "interval": interval, "limit": limit},
+        )
     return [
         {
             "open_time": int(k[0]),
@@ -121,7 +170,7 @@ def fetch_klines(symbol: str, interval: str, limit: int = 120) -> List[Dict[str,
             "low": float(k[3]),
             "close": float(k[4]),
             "volume": float(k[5]),
-            "quote_volume": float(k[7]),
+            "quote_volume": float(k[7]) if len(k) > 7 else float(k[5]) * float(k[4]),
         }
         for k in raw
     ]
@@ -154,6 +203,8 @@ def compute_rsi(closes: List[float], period: int = 14) -> float:
 
 
 def find_independent_sr_and_trendline(candles: List[Dict[str, float]]) -> Dict[str, Any]:
+    if len(candles) < 25:
+        raise ValueError("Not enough candles")
     highs = [c["high"] for c in candles]
     lows = [c["low"] for c in candles]
     closes = [c["close"] for c in candles]
@@ -254,153 +305,4 @@ def evaluate_three_strategies(
     if not (s1_passed and s2_passed and s3_passed):
         return None
 
-    setup_type = "استمرار صاعد" if tf4h["trend"] == "صاعد" and tf1h["close"] > tf1h["ema50"] else "ارتداد من قاع/دعم محتمل"
-    return {
-        "all_three_passed": True,
-        "setup_type": setup_type,
-        "strategy_1_support_trendline": {
-            "passed": s1_passed,
-            "near_support": near_hr_support,
-            "ascending_trendline": ascending_trendline,
-            "dist_1h_support_pct": tf1h["dist_to_nearest_support_pct"],
-        },
-        "strategy_2_momentum_candle": {
-            "passed": s2_passed,
-            "rsi_1h": tf1h["rsi14"],
-            "rsi_15m": tf15m["rsi14"],
-            "reclaimed_15m_ema20": ema_reclaim_15m,
-            "bullish_candle_or_engulfing": candle_confirm,
-        },
-        "strategy_3_volume_orderbook": {
-            "passed": s3_passed,
-            "vol_ratio_15m": tf15m["volume_ratio_vs_avg20"],
-            "vol_ratio_1h": tf1h["volume_ratio_vs_avg20"],
-            "bid_ask_ratio": depth_info["bid_ask_ratio"],
-        },
-    }
-
-
-def analyze_with_gemini(candidate_payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    if not GEMINI_API_KEY:
-        raise RuntimeError("GEMINI_API_KEY missing")
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
-    system_prompt = (
-        "أنت محلل فني محترف للعملات الرقمية. لا تنفذ صفقات. "
-        "لديك عملة حققت 3 استراتيجيات معاً (الدعم وخطوط الاتجاه، تأكيد الزخم والشموع، حجم التداول ودفتر الأوامر). "
-        "راجع الأطر الثلاثة (4h, 1h, 15m). أعد JSON فقط:\n"
-        '{"should_alert": true/false, "setup_type": "...", "confidence": 1-10, '
-        '"entry_zone": "...", "stop_loss": "...", "targets": ["...", "..."], "summary_ar": "..."}'
-    )
-    body = {
-        "contents": [{"role": "user", "parts": [{"text": f"{system_prompt}\n{json.dumps(candidate_payload, ensure_ascii=False)}"}]}],
-        "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"},
-    }
-    resp = requests.post(url, json=body, timeout=30)
-    resp.raise_for_status()
-    text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
-    return json.loads(text)
-
-
-def should_suppress_alert(state: Dict[str, Any], symbol: str, setup_type: str, price: float) -> bool:
-    prev = state.get(symbol)
-    if not prev:
-        return False
-    elapsed_min = (time.time() - prev.get("timestamp", 0)) / 60.0
-    prev_setup = prev.get("setup_type")
-    prev_price = prev.get("price", price)
-    price_diff_pct = abs(price - prev_price) / prev_price * 100.0 if prev_price else 0.0
-    return elapsed_min < COOLDOWN_MINUTES and prev_setup == setup_type and price_diff_pct < SIGNIFICANT_PRICE_CHANGE_PCT
-
-
-def send_telegram_alert(symbol: str, price: float, liquidity: Dict[str, Any], confluence: Dict[str, Any], analysis: Dict[str, Any]) -> None:
-    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
-        print(f"Telegram not configured: {symbol}")
-        return
-    s1 = confluence["strategy_1_support_trendline"]
-    s2 = confluence["strategy_2_momentum_candle"]
-    s3 = confluence["strategy_3_volume_orderbook"]
-    targets_str = " | ".join(str(t) for t in analysis.get("targets", []))
-    lines = [
-        f"<b>فرصة شراء (توافق 3/3): {symbol}</b>",
-        f"<b>الإعداد:</b> {analysis.get('setup_type')} | <b>التقييم:</b> {analysis.get('confidence')}/10",
-        f"1) الدعم/الترند: بعد {s1['dist_1h_support_pct']}%",
-        f"2) الزخم/الشموع: RSI 1h={s2['rsi_1h']} | 15m={s2['rsi_15m']}",
-        f"3) الحجم/الدفتر: حجم 15m x{s3['vol_ratio_15m']} | شراء/بيع {s3['bid_ask_ratio']}",
-        f"<b>السعر:</b> {price}",
-        f"<b>الدخول:</b> {analysis.get('entry_zone')}",
-        f"<b>الوقف:</b> {analysis.get('stop_loss')}",
-        f"<b>الأهداف:</b> {targets_str}",
-        f"<b>السيولة:</b> ${liquidity['volume_24h_usd']:,.0f} | سبريد {liquidity['spread_pct']}%",
-        f"<b>تحليل Gemini:</b> {analysis.get('summary_ar')}",
-    ]
-    msg = "\n".join(lines)
-    tg_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
-    resp = requests.post(tg_url, json={"chat_id": TELEGRAM_CHAT_ID, "text": msg, "parse_mode": "HTML"}, timeout=REQUEST_TIMEOUT)
-    resp.raise_for_status()
-
-
-def run_scan_once() -> None:
-    print(f"[{datetime.now(timezone.utc).isoformat()}] Scanning...")
-    state = load_state()
-    symbols = fetch_liquid_usdt_symbols()
-    print(f"Liquid USDT pairs: {len(symbols)}")
-    gemini_candidates = []
-    for item in symbols[:80]:
-        symbol = item["symbol"]
-        try:
-            depth_info = check_spread_and_depth(symbol)
-            if not depth_info:
-                continue
-            tf4h = find_independent_sr_and_trendline(fetch_klines(symbol, "4h", 120))
-            tf1h = find_independent_sr_and_trendline(fetch_klines(symbol, "1h", 120))
-            tf15m = find_independent_sr_and_trendline(fetch_klines(symbol, "15m", 120))
-            confluence = evaluate_three_strategies(tf4h, tf1h, tf15m, depth_info)
-            if not confluence:
-                continue
-            if should_suppress_alert(state, symbol, confluence["setup_type"], item["price"]):
-                continue
-            gemini_candidates.append({
-                "symbol": symbol,
-                "price": item["price"],
-                "change_24h_pct": item["change_24h_pct"],
-                "confluence_3_of_3": confluence,
-                "liquidity": {"volume_24h_usd": round(item["volume_24h_usd"], 2), **depth_info},
-                "timeframes": {"4h": tf4h, "1h": tf1h, "15m": tf15m},
-            })
-            if len(gemini_candidates) >= MAX_CANDIDATES_FOR_GEMINI:
-                break
-        except Exception as e:
-            print(f"Skip {symbol}: {e}")
-    print(f"Candidates for Gemini: {len(gemini_candidates)}")
-    for cand in gemini_candidates:
-        symbol = cand["symbol"]
-        try:
-            analysis = analyze_with_gemini(cand)
-            if not analysis:
-                continue
-            if analysis.get("should_alert") and int(analysis.get("confidence", 0)) >= 7:
-                setup_type = analysis.get("setup_type", cand["confluence_3_of_3"]["setup_type"])
-                if not should_suppress_alert(state, symbol, setup_type, cand["price"]):
-                    send_telegram_alert(symbol, cand["price"], cand["liquidity"], cand["confluence_3_of_3"], analysis)
-                    state[symbol] = {"timestamp": time.time(), "setup_type": setup_type, "price": cand["price"]}
-                    print(f"Alert sent: {symbol}")
-            time.sleep(4)
-        except Exception as e:
-            print(f"Gemini error for {symbol}: {e}")
-    save_state(state)
-    print("Done.")
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--loop", action="store_true")
-    args = parser.parse_args()
-    if args.loop:
-        while True:
-            try:
-                run_scan_once()
-            except Exception as exc:
-                print(f"Loop error: {exc}")
-            time.sleep(15 * 60)
-    else:
-        run_scan_once()
+    setup_type = "استمرار صاعد" if tf4h["trend"] ==
