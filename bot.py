@@ -7,15 +7,26 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import matplotlib.patches as patches
 import requests
 
+# =========================
+# الإعدادات العامة (ENV)
+# =========================
 BINANCE_BASE_URL = os.getenv("BINANCE_BASE_URL", "https://data-api.binance.vision")
 ALPHA_BASE_URL = os.getenv("ALPHA_BASE_URL", "https://www.binance.com")
 QUOTE_ASSET = os.getenv("QUOTE_ASSET", "USDT")
 
+# فلاتر السيولة المعتمدة (لا تُعدّل)
 MIN_DAILY_VOLUME_USD = float(os.getenv("MIN_DAILY_VOLUME_USD", "1000000"))
 MAX_SPREAD_PCT = float(os.getenv("MAX_SPREAD_PCT", "0.25"))
 MIN_ORDERBOOK_DEPTH_USD = float(os.getenv("MIN_ORDERBOOK_DEPTH_USD", "15000"))
+
+MIN_SCORE_TO_ALERT = int(os.getenv("MIN_SCORE_TO_ALERT", "65"))
+MIN_RR_RATIO = float(os.getenv("MIN_RR_RATIO", "1.5"))
 MAX_CANDIDATES_FOR_GEMINI = int(os.getenv("MAX_CANDIDATES_FOR_GEMINI", "6"))
 COOLDOWN_MINUTES = int(os.getenv("COOLDOWN_MINUTES", "180"))
 SIGNIFICANT_PRICE_CHANGE_PCT = float(os.getenv("SIGNIFICANT_PRICE_CHANGE_PCT", "3.0"))
@@ -26,6 +37,7 @@ TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
 
 STATE_FILE = Path(os.getenv("STATE_FILE", "alert_state.json"))
+CHARTS_DIR = Path(os.getenv("CHARTS_DIR", "charts"))
 REQUEST_TIMEOUT = 15
 
 EXCLUDED_BASES = {
@@ -89,7 +101,7 @@ def fetch_spot_usdt_symbols() -> List[Dict[str, Any]]:
 def fetch_alpha_usdt_symbols() -> List[Dict[str, Any]]:
     try:
         res = get_json(f"{ALPHA_BASE_URL}/bapi/defi/v1/public/wallet-direct/buw/wallet/cex/alpha/all/token/list")
-        tokens = res.get("data", []) if isinstance(res, dict) else []
+        tokens = (res.get("data") if isinstance(res, dict) else None) or []
     except Exception as e:
         print(f"Alpha list unavailable: {e}")
         return []
@@ -104,12 +116,12 @@ def fetch_alpha_usdt_symbols() -> List[Dict[str, Any]]:
             vol24 = float(t.get("volume24h", 0.0) or 0.0)
             price = float(t.get("price", 0.0) or 0.0)
             chg24 = float(t.get("percentChange24h", 0.0) or 0.0)
+            liq_usd = float(t.get("liquidity", 0.0) or 0.0)
         except (TypeError, ValueError):
             continue
         if price <= 0 or vol24 < MIN_DAILY_VOLUME_USD:
             continue
         pair_symbol = f"{alpha_id}{QUOTE_ASSET}"
-        liq_usd = float(t.get("liquidity", 0.0) or 0.0)
         candidates.append({
             "market": "Alpha",
             "symbol": pair_symbol,
@@ -184,11 +196,12 @@ def fetch_klines(market: str, symbol: str, interval: str, limit: int = 240) -> L
     if interval_ms is None:
         raise ValueError(f"Unsupported interval: {interval}")
     now_ms = int(time.time() * 1000)
+    # استبعاد الشمعة الجارية غير المكتملة لمنع Look-Ahead / Repainting
     return [c for c in parsed if c["open_time"] + interval_ms <= now_ms]
 
 
 # =========================
-# 2. التحليل الفني المستقل لكل إطار زمني (4h, 1h, 15m)
+# 2. المؤشرات الفنية والمستويات وخطوط الاتجاه (بدون بيانات مستقبلية)
 # =========================
 def ema(values: List[float], period: int) -> List[float]:
     if not values:
@@ -251,8 +264,14 @@ def cluster_pivot_zones(pivots: List[Tuple[int, float]], tolerance: float) -> Li
 
 
 def fit_pivot_trendline(
-    pivots: List[Tuple[int, float]], candles: List[Dict[str, float]], atr: float
+    pivots: List[Tuple[int, float]], candles: List[Dict[str, float]], atr: float, role: str
 ) -> Optional[Dict[str, Any]]:
+    """
+    بناء خط اتجاه مؤكد من القمم/القيعان المحورية فقط:
+    - line_support يربط القيعان الصاعدة (Slope > 0) أو الأفقية
+    - line_resistance يربط القمم الهابطة (Slope < 0) أو الأفقية
+    - يرفض الخطوط العشوائية ذات R^2 منخفض أو أقل من 3 نقاط.
+    """
     points = pivots[-8:]
     if len(points) < 3:
         return None
@@ -268,25 +287,56 @@ def fit_pivot_trendline(
     ss_res = sum((y - yhat) ** 2 for y, yhat in zip(ys, predicted))
     ss_tot = sum((y - y_mean) ** 2 for y in ys)
     r_squared = 1.0 if ss_tot == 0 else max(0.0, min(1.0, 1.0 - ss_res / ss_tot))
-    touch_tolerance = max(atr * 0.65, y_mean * 0.002)
+
+    touch_tolerance = max(atr * 0.70, y_mean * 0.0025)
     touches = sum(abs(y - yhat) <= touch_tolerance for y, yhat in zip(ys, predicted))
+    if touches < 2 or r_squared < 0.35:
+        return None
+
+    ref_price = max(candles[-1]["close"], 1e-12)
+    slope_pct = slope / ref_price * 100.0
+    if role == "support" and slope_pct < -0.02:
+        return None
+    if role == "resistance" and slope_pct > 0.02:
+        return None
+
+    direction = "صاعد" if slope_pct > 0.005 else "هابط" if slope_pct < -0.005 else "أفقي"
     start_x = int(xs[0])
     end_x = len(candles) - 1
     start_y = intercept + slope * start_x
-    end_y = intercept + slope * end_x
-    ref_price = max(candles[-1]["close"], 1e-12)
-    slope_pct = slope / ref_price * 100.0
-    direction = "صاعد" if slope_pct > 0.005 else "هابط" if slope_pct < -0.005 else "أفقي"
+    prev_y = intercept + slope * max(end_x - 1, 0)
+    now_y = intercept + slope * end_x
+
+    # كسر خط الاتجاه وإعادة اختباره على الشمعتين الأخيرتين
+    last_c = candles[-1]
+    prev_c = candles[-2]
+    buf = max(atr * 0.15, now_y * 0.001)
+    line_status = "سليم"
+    if role == "resistance":
+        if prev_c["close"] > prev_y + buf and abs(last_c["low"] - now_y) <= touch_tolerance and last_c["close"] >= now_y - buf:
+            line_status = "اختراق وإعادة اختبار خط الاتجاه الهابط"
+        elif last_c["close"] > now_y + buf:
+            line_status = "اختراق خط الاتجاه الهابط"
+    elif role == "support":
+        if prev_c["close"] < prev_y - buf and abs(last_c["high"] - now_y) <= touch_tolerance and last_c["close"] <= now_y + buf:
+            line_status = "كسر وإعادة اختبار خط الاتجاه الصاعد"
+        elif last_c["close"] < now_y - buf:
+            line_status = "كسر خط الاتجاه الصاعد"
+
     return {
+        "role": role,
         "direction": direction,
+        "slope": slope,
+        "intercept": intercept,
         "slope_pct_per_candle": round(slope_pct, 5),
         "r_squared": round(r_squared, 3),
         "touches": touches,
         "pivot_count": len(points),
-        "start_time": candles[start_x]["open_time"],
+        "start_index": start_x,
+        "end_index": end_x,
         "start_price": round(start_y, 8),
-        "end_time": candles[end_x]["open_time"],
-        "projected_price_now": round(end_y, 8),
+        "projected_price_now": round(now_y, 8),
+        "status": line_status,
     }
 
 
@@ -298,41 +348,82 @@ def _zone_near(zones: List[Dict[str, Any]], price: float, side: str) -> Optional
     return max(candidates, key=lambda z: z["level"]) if candidates else None
 
 
-def classify_sr_breakout(
-    prev_candle: Dict[str, float], last_candle: Dict[str, float],
-    support_zones: List[Dict[str, Any]], resistance_zones: List[Dict[str, Any]],
-    volume_ratio: float, atr: float,
+def classify_price_action(
+    prev_candle: Dict[str, float],
+    last_candle: Dict[str, float],
+    support_zones: List[Dict[str, Any]],
+    resistance_zones: List[Dict[str, Any]],
+    trendline_sup: Optional[Dict[str, Any]],
+    trendline_res: Optional[Dict[str, Any]],
+    volume_ratio: float,
+    atr: float,
 ) -> Dict[str, Any]:
+    """
+    تمييز سلوك السعر عبر إغلاق الشموع المكتملة + الحجم + خطوط الاتجاه:
+    1. اختراق مقاومة حقيقي
+    2. اختراق مقاومة كاذب
+    3. كسر دعم حقيقي
+    4. كسر دعم كاذب
+    5. ارتداد من الدعم
+    6. رفض السعر عند المقاومة
+    7. إعادة اختبار المقاومة بعد اختراقها
+    8. إعادة اختبار الدعم بعد كسره
+    9. كسر/اختراق خط الاتجاه وإعادة اختباره
+    """
     prev_close, close = prev_candle["close"], last_candle["close"]
-    buffer = max(atr * 0.10, close * 0.0005)
+    buffer = max(atr * 0.12, close * 0.0008)
+    confirmed_vol = volume_ratio >= 1.25
+    bullish_close = last_candle["close"] > last_candle["open"]
+    bearish_close = last_candle["close"] < last_candle["open"]
+
     res_above = _zone_near(resistance_zones, prev_close, "above")
     res_below = _zone_near(resistance_zones, prev_close, "below")
     sup_below = _zone_near(support_zones, prev_close, "below")
     sup_above = _zone_near(support_zones, prev_close, "above")
-    confirmed_volume = volume_ratio >= 1.25
 
+    # 1) فحص إعادة اختبار خط الاتجاه أو كسره
+    if trendline_res and "إعادة اختبار" in trendline_res["status"]:
+        return {"classification": trendline_res["status"], "bias": "صاعد", "level": trendline_res["projected_price_now"], "volume_confirmed": confirmed_vol}
+    if trendline_sup and "كسر وإعادة اختبار" in trendline_sup["status"]:
+        return {"classification": trendline_sup["status"], "bias": "هابط", "level": trendline_sup["projected_price_now"], "volume_confirmed": confirmed_vol}
+
+    # 2) اختراق/كسر كاذب بالذيول
     if res_above and last_candle["high"] > res_above["high"] + buffer and close <= res_above["high"]:
-        return {"classification": "اختراق مقاومة كاذب", "direction": "هبوطي/رفض", "level": res_above["level"], "volume_confirmed": confirmed_volume}
+        return {"classification": "اختراق مقاومة كاذب", "bias": "هابط", "level": res_above["level"], "volume_confirmed": confirmed_vol}
     if sup_below and last_candle["low"] < sup_below["low"] - buffer and close >= sup_below["low"]:
-        return {"classification": "كسر دعم كاذب", "direction": "ارتداد محتمل", "level": sup_below["level"], "volume_confirmed": confirmed_volume}
-    if res_below and prev_close > res_below["high"] + buffer and close < res_below["low"] - buffer:
-        return {"classification": "فشل اختراق مقاومة/عودة أسفلها", "direction": "هبوطي/رفض", "level": res_below["level"], "volume_confirmed": confirmed_volume}
-    if sup_above and prev_close < sup_above["low"] - buffer and close > sup_above["high"] + buffer:
-        return {"classification": "فشل كسر دعم/استعادة المستوى", "direction": "ارتداد محتمل", "level": sup_above["level"], "volume_confirmed": confirmed_volume}
-    if res_below and prev_close > res_below["high"] + buffer and close > res_below["high"] + buffer and confirmed_volume:
-        return {"classification": "اختراق مقاومة حقيقي", "direction": "صاعد", "level": res_below["level"], "volume_confirmed": True}
-    if sup_above and prev_close < sup_above["low"] - buffer and close < sup_above["low"] - buffer and confirmed_volume:
-        return {"classification": "كسر دعم حقيقي", "direction": "هابط", "level": sup_above["level"], "volume_confirmed": True}
-    if res_above and close > res_above["high"] + buffer:
-        return {"classification": "اختراق مقاومة بانتظار التأكيد", "direction": "صاعد مبدئي", "level": res_above["level"], "volume_confirmed": confirmed_volume}
-    if sup_below and close < sup_below["low"] - buffer:
-        return {"classification": "كسر دعم بانتظار التأكيد", "direction": "هابط مبدئي", "level": sup_below["level"], "volume_confirmed": confirmed_volume}
-    return {"classification": "لا يوجد اختراق واضح", "direction": "محايد", "level": None, "volume_confirmed": confirmed_volume}
+        return {"classification": "كسر دعم كاذب", "bias": "صاعد", "level": sup_below["level"], "volume_confirmed": confirmed_vol}
+
+    # 3) إعادة اختبار المقاومة بعد اختراقها (تحول المقاومة إلى دعم)
+    if res_below and prev_close > res_below["high"] and last_candle["low"] <= res_below["high"] + buffer and close > res_below["high"] and bullish_close:
+        return {"classification": "إعادة اختبار المقاومة بعد اختراقها", "bias": "صاعد", "level": res_below["level"], "volume_confirmed": confirmed_vol}
+
+    # 4) إعادة اختبار الدعم بعد كسره (تحول الدعم إلى مقاومة)
+    if sup_above and prev_close < sup_above["low"] and last_candle["high"] >= sup_above["low"] - buffer and close < sup_above["low"] and bearish_close:
+        return {"classification": "إعادة اختبار الدعم بعد كسره", "bias": "هابط", "level": sup_above["level"], "volume_confirmed": confirmed_vol}
+
+    # 5) اختراق مقاومة حقيقي / كسر دعم حقيقي (إغلاقان + حجم)
+    if res_below and prev_close > res_below["high"] + buffer and close > res_below["high"] + buffer and confirmed_vol:
+        return {"classification": "اختراق مقاومة حقيقي", "bias": "صاعد", "level": res_below["level"], "volume_confirmed": True}
+    if sup_above and prev_close < sup_above["low"] - buffer and close < sup_above["low"] - buffer and confirmed_vol:
+        return {"classification": "كسر دعم حقيقي", "bias": "هابط", "level": sup_above["level"], "volume_confirmed": True}
+
+    # 6) ارتداد من الدعم / رفض عند المقاومة
+    if sup_below and last_candle["low"] <= sup_below["high"] + buffer and close > sup_below["high"] and bullish_close:
+        return {"classification": "ارتداد من الدعم", "bias": "صاعد", "level": sup_below["level"], "volume_confirmed": confirmed_vol}
+    if res_above and last_candle["high"] >= res_above["low"] - buffer and close < res_above["low"] and bearish_close:
+        return {"classification": "رفض السعر عند المقاومة", "bias": "هابط", "level": res_above["level"], "volume_confirmed": confirmed_vol}
+
+    # 7) اختراق خط اتجاه هابط
+    if trendline_res and trendline_res["status"] == "اختراق خط الاتجاه الهابط" and bullish_close:
+        return {"classification": "اختراق خط الاتجاه الهابط", "bias": "صاعد", "level": trendline_res["projected_price_now"], "volume_confirmed": confirmed_vol}
+
+    return {"classification": "حركة عرضية داخل النطاق", "bias": "محايد", "level": None, "volume_confirmed": confirmed_vol}
 
 
-def find_independent_sr_and_trendline(candles: List[Dict[str, float]]) -> Dict[str, Any]:
-    if len(candles) < 25:
-        raise ValueError("Not enough candles")
+def analyze_timeframe(candles: List[Dict[str, float]], timeframe_name: str) -> Dict[str, Any]:
+    if len(candles) < 30:
+        raise ValueError(f"Not enough candles for {timeframe_name}")
+
     highs = [c["high"] for c in candles]
     lows = [c["low"] for c in candles]
     closes = [c["close"] for c in candles]
@@ -340,13 +431,14 @@ def find_independent_sr_and_trendline(candles: List[Dict[str, float]]) -> Dict[s
     last_candle, prev_candle = candles[-1], candles[-2]
     current_price = last_candle["close"]
 
+    # تأكيد Pivot فقط بعد إغلاق `window` شموع على اليمين (منع Look-Ahead)
     swing_highs: List[Tuple[int, float]] = []
     swing_lows: List[Tuple[int, float]] = []
     window = 3
     for i in range(window, len(candles) - window):
-        if highs[i] == max(highs[i - window:i + window + 1]):
+        if highs[i] == max(highs[i - window : i + window + 1]):
             swing_highs.append((i, highs[i]))
-        if lows[i] == min(lows[i - window:i + window + 1]):
+        if lows[i] == min(lows[i - window : i + window + 1]):
             swing_lows.append((i, lows[i]))
 
     ema20 = ema(closes, 20)[-1]
@@ -357,10 +449,11 @@ def find_independent_sr_and_trendline(candles: List[Dict[str, float]]) -> Dict[s
 
     true_ranges = []
     for i, candle in enumerate(candles):
-        prev_close = closes[i - 1] if i > 0 else candle["close"]
-        true_ranges.append(max(candle["high"] - candle["low"], abs(candle["high"] - prev_close), abs(candle["low"] - prev_close)))
+        prev_c = closes[i - 1] if i > 0 else candle["close"]
+        true_ranges.append(max(candle["high"] - candle["low"], abs(candle["high"] - prev_c), abs(candle["low"] - prev_c)))
     atr14 = sum(true_ranges[-14:]) / min(len(true_ranges), 14)
     tolerance = max(atr14 * 0.50, current_price * 0.0015)
+
     support_zones = cluster_pivot_zones(swing_lows, tolerance)
     resistance_zones = cluster_pivot_zones(swing_highs, tolerance)
 
@@ -376,7 +469,6 @@ def find_independent_sr_and_trendline(candles: List[Dict[str, float]]) -> Dict[s
         else:
             trend = "عرضي / انتقالي"
     else:
-        # للعملات الجديدة أو Alpha التي يقل تاريخها عن 200 شمعة
         if current_price > ema20 > ema50 and ema50_rising:
             trend = "صاعد"
         elif current_price < ema20 < ema50 and not ema50_rising:
@@ -386,14 +478,23 @@ def find_independent_sr_and_trendline(candles: List[Dict[str, float]]) -> Dict[s
 
     nearest_support = _zone_near(support_zones, current_price, "below")
     nearest_resistance = _zone_near(resistance_zones, current_price, "above")
-    trendline_support = fit_pivot_trendline(swing_lows, candles, atr14)
-    trendline_resistance = fit_pivot_trendline(swing_highs, candles, atr14)
-    breakout = classify_sr_breakout(prev_candle, last_candle, support_zones, resistance_zones, vol_ratio, atr14)
+    trendline_support = fit_pivot_trendline(swing_lows, candles, atr14, "support")
+    trendline_resistance = fit_pivot_trendline(swing_highs, candles, atr14, "resistance")
+
+    price_action = classify_price_action(
+        prev_candle, last_candle, support_zones, resistance_zones,
+        trendline_support, trendline_resistance, vol_ratio, atr14
+    )
 
     candle_range = max(last_candle["high"] - last_candle["low"], 1e-12)
     close_position = (last_candle["close"] - last_candle["low"]) / candle_range
     is_bullish_candle = last_candle["close"] > last_candle["open"] and close_position >= 0.55
+
     return {
+        "timeframe": timeframe_name,
+        "candles": candles,
+        "swing_highs": swing_highs,
+        "swing_lows": swing_lows,
         "trend": trend,
         "close": current_price,
         "ema20": round(ema20, 8),
@@ -406,121 +507,361 @@ def find_independent_sr_and_trendline(candles: List[Dict[str, float]]) -> Dict[s
         "resistances": resistance_zones,
         "nearest_support": nearest_support,
         "nearest_resistance": nearest_resistance,
-        "trendlines": {"support_from_lows": trendline_support, "resistance_from_highs": trendline_resistance},
-        "breakout": breakout,
-        "breaks_previous_high": current_price > prev_candle["high"],
+        "trendlines": {"support": trendline_support, "resistance": trendline_resistance},
+        "price_action": price_action,
         "dist_to_nearest_support_pct": round(((current_price - nearest_support["level"]) / current_price) * 100, 2) if nearest_support else None,
         "is_bullish_candle": is_bullish_candle,
     }
 
 
-def evaluate_three_strategies(
-    tf4h: Dict[str, Any], tf1h: Dict[str, Any], tf15m: Dict[str, Any], depth_info: Dict[str, float]
+# =========================
+# 3. نظام التقييم من 100 نقطة (الحد الأدنى 65) + إدارة المخاطر
+# =========================
+BULLISH_TRIGGERS = {
+    "اختراق مقاومة حقيقي",
+    "كسر دعم كاذب",
+    "ارتداد من الدعم",
+    "إعادة اختبار المقاومة بعد اختراقها",
+    "اختراق وإعادة اختبار خط الاتجاه الهابط",
+    "اختراق خط الاتجاه الهابط",
+}
+BEARISH_BLOCKS = {
+    "كسر دعم حقيقي",
+    "اختراق مقاومة كاذب",
+    "رفض السعر عند المقاومة",
+    "إعادة اختبار الدعم بعد كسره",
+    "كسر وإعادة اختبار خط الاتجاه الصاعد",
+}
+
+
+def build_risk_plan_with_resistances(
+    tf4h: Dict[str, Any], tf1h: Dict[str, Any], tf15m: Dict[str, Any]
 ) -> Optional[Dict[str, Any]]:
-    breakout_type = tf15m["breakout"]["classification"]
-    volume_confirmed = tf15m["volume_ratio_vs_avg20"] >= 1.30 or tf1h["volume_ratio_vs_avg20"] >= 1.20
-    if not volume_confirmed:
-        return None
-
-    # المسار 1: استمرار صاعد / اختراق مقاومة مؤكد مع توافق الاتجاه
-    trend_alignment = tf4h["trend"] == "صاعد" and tf1h["trend"] == "صاعد"
-    bullish_sr_event = breakout_type in {"اختراق مقاومة حقيقي", "كسر دعم كاذب"}
-    rsi_continuation = 45 <= tf1h["rsi14"] <= 68 and 45 <= tf15m["rsi14"] <= 72
-    momentum_confirmed = tf15m["close"] > tf15m["ema20"] and tf15m["is_bullish_candle"]
-    continuation_ok = trend_alignment and bullish_sr_event and rsi_continuation and momentum_confirmed
-
-    # المسار 2: ارتداد من قاع/دعم محتمل (حتى لو كان الاتجاه العام هابطاً أو عرضياً، مع منع السقوط الحر)
-    dist_1h = tf1h.get("dist_to_nearest_support_pct")
-    near_1h_support = dist_1h is not None and dist_1h <= 3.0
-    reversal_sr_event = breakout_type in {"كسر دعم كاذب", "فشل كسر دعم/استعادة المستوى"}
-    rsi_reversal = 25 <= tf1h["rsi14"] <= 46 and tf15m["rsi14"] > tf1h["rsi14"]
-    reversal_ok = near_1h_support and reversal_sr_event and rsi_reversal and momentum_confirmed
-
-    if not (continuation_ok or reversal_ok):
-        return None
-
-    if continuation_ok:
-        setup_type = "اختراق مقاومة مؤكد" if breakout_type == "اختراق مقاومة حقيقي" else "استمرار صاعد بعد كسر دعم كاذب"
-    else:
-        setup_type = "ارتداد من قاع/دعم محتمل"
-
-    return {
-        "all_three_passed": True,
-        "setup_type": setup_type,
-        "strategy_1_trend_alignment": {
-            "passed": True,
-            "trend_4h": tf4h["trend"],
-            "trend_1h": tf1h["trend"],
-            "near_1h_support": near_1h_support,
-        },
-        "strategy_2_sr_momentum": {
-            "passed": True,
-            "rsi_1h": tf1h["rsi14"],
-            "rsi_15m": tf15m["rsi14"],
-            "breakout_classification": breakout_type,
-            "breakout_level": tf15m["breakout"].get("level"),
-        },
-        "strategy_3_volume_liquidity": {
-            "passed": True,
-            "vol_ratio_15m": tf15m["volume_ratio_vs_avg20"],
-            "vol_ratio_1h": tf1h["volume_ratio_vs_avg20"],
-            "spread_pct": depth_info["spread_pct"],
-        },
-    }
-
-
-def build_reference_risk_plan(tf15m: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     entry = float(tf15m["close"])
-    atr = float(tf15m.get("atr14", 0.0))
+    atr = float(tf15m["atr14"])
     if entry <= 0 or atr <= 0:
         return None
 
-    stop = entry - max(1.5 * atr, entry * 0.003)
-    support = tf15m.get("nearest_support")
-    if support and support["level"] < entry and entry - support["level"] <= 2.5 * atr:
-        stop = min(stop, support["low"] - 0.20 * atr)
+    # وقف الخسارة أسفل الدعم الفعلي أو وفق ATR
+    stop = entry - max(1.5 * atr, entry * 0.004)
+    sup_15 = tf15m.get("nearest_support")
+    if sup_15 and sup_15["low"] < entry and (entry - sup_15["low"]) <= 3.0 * atr:
+        stop = min(stop, sup_15["low"] - 0.25 * atr)
+
     if stop <= 0 or stop >= entry:
         return None
     risk = entry - stop
 
-    resistances = [z for z in tf15m.get("resistances", []) if z["level"] > entry]
-    targets = []
-    previous = entry
-    for multiple in (1.0, 2.0, 3.0):
-        base = entry + multiple * risk
-        lower = entry + max(0.60, multiple - 0.40) * risk
-        upper = entry + (multiple + 0.20) * risk
-        choices = [z for z in resistances if lower <= z["level"] <= upper and z["level"] > previous + 0.25 * risk]
-        if choices:
-            target = min(choices, key=lambda z: z["level"])["low"] - 0.05 * atr
-        else:
-            target = base
-        if target <= previous:
-            target = base
-        targets.append(round(target, 8))
-        previous = target
+    # جمع المقاومات الفعلية من الفريمات الثلاثة
+    all_res_levels = sorted({
+        round(z["low"] - 0.05 * atr, 8)
+        for tf in (tf15m, tf1h, tf4h)
+        for z in tf.get("resistances", [])
+        if z["low"] > entry + 0.5 * risk
+    })
 
+    # إذا كانت أول مقاومة قريبة جداً ولا تسمح بعائد/مخاطرة مناسب، نرفض الإشارة
+    near_res_15 = tf15m.get("nearest_resistance")
+    if near_res_15 and near_res_15["low"] > entry:
+        first_res_rr = (near_res_15["low"] - entry) / risk
+        if first_res_rr < 0.85 and not tf15m["price_action"]["classification"].startswith("اختراق مقاومة"):
+            return None
+
+    targets: List[float] = []
+    # محاولة ربط T1, T2, T3 بالمقاومات الفعلية أولاً، وإذا لم تكفِ نكمل بمضاعفات المخاطرة
+    for level in all_res_levels:
+        if not targets:
+            if (level - entry) / risk >= 1.0:
+                targets.append(level)
+        else:
+            if level >= targets[-1] + 0.6 * risk:
+                targets.append(level)
+        if len(targets) == 3:
+            break
+
+    for mult in (1.5, 2.5, 3.5):
+        if len(targets) >= 3:
+            break
+        candidate = round(entry + mult * risk, 8)
+        if not targets or candidate > targets[-1] + 0.4 * risk:
+            targets.append(candidate)
+
+    targets = targets[:3]
+    rr_ratios = [round((t - entry) / risk, 2) for t in targets]
+    if len(rr_ratios) < 2 or rr_ratios[1] < MIN_RR_RATIO:
+        return None
+
+    entry_low = round(min(entry, tf15m["ema20"]) if entry > tf15m["ema20"] else entry * 0.998, 8)
+    entry_high = round(entry * 1.001, 8)
     return {
+        "entry_low": entry_low,
+        "entry_high": entry_high,
         "reference_entry": round(entry, 8),
-        "hypothetical_stop": round(stop, 8),
+        "stop_loss": round(stop, 8),
         "targets": targets,
-        "risk_reward_ratios": [round((target - entry) / risk, 2) for target in targets],
+        "rr_ratios": rr_ratios,
         "atr14_15m": round(atr, 8),
-        "basis": "إغلاق آخر شمعة 15m مكتملة؛ مستويات افتراضية لا تشمل الرسوم والانزلاق",
     }
 
 
+def score_setup_100(
+    tf4h: Dict[str, Any], tf1h: Dict[str, Any], tf15m: Dict[str, Any], depth_info: Dict[str, float]
+) -> Optional[Dict[str, Any]]:
+    pa15 = tf15m["price_action"]
+    pa1h = tf1h["price_action"]
+
+    # حظر الإشارات غير المنطقية: كسر دعم مؤكد أو رفض مقاومة أو غياب محفز دخول واضح
+    if pa15["classification"] in BEARISH_BLOCKS:
+        return None
+    has_trigger = (pa15["classification"] in BULLISH_TRIGGERS) or (pa1h["classification"] in BULLISH_TRIGGERS)
+    if not has_trigger:
+        return None
+    if tf4h["trend"] == "هابط" and tf1h["trend"] == "هابط" and pa15["classification"] not in {"كسر دعم كاذب", "ارتداد من الدعم"}:
+        return None
+
+    breakdown: Dict[str, int] = {}
+
+    # 1. الاتجاه العام (20)
+    if tf4h["trend"] == "صاعد" and tf1h["trend"] == "صاعد":
+        breakdown["trend_4h_1h"] = 20
+    elif tf4h["trend"] == "صاعد" or tf1h["trend"] == "صاعد":
+        breakdown["trend_4h_1h"] = 13
+    elif tf4h["trend"] == "عرضي / انتقالي":
+        breakdown["trend_4h_1h"] = 8
+    else:
+        breakdown["trend_4h_1h"] = 4
+
+    # 2. قوة الدعم والمقاومة (20)
+    sup_score = 4
+    sup1h = tf1h.get("nearest_support")
+    sup15 = tf15m.get("nearest_support")
+    if sup1h and sup1h["confirmed_repeated"]:
+        sup_score += 8
+    elif sup1h:
+        sup_score += 4
+    if tf1h.get("dist_to_nearest_support_pct") is not None and tf1h["dist_to_nearest_support_pct"] <= 3.5:
+        sup_score += 5
+    if sup15 and sup15["confirmed_repeated"]:
+        sup_score += 3
+    breakdown["support_resistance"] = min(20, sup_score)
+
+    # 3. جودة خطوط الاتجاه (15)
+    tl_score = 3
+    for tf in (tf4h, tf1h, tf15m):
+        tsup = tf["trendlines"].get("support")
+        tres = tf["trendlines"].get("resistance")
+        if tsup and tsup["touches"] >= 3 and tsup["r_squared"] >= 0.6:
+            tl_score += 4
+        if tres and "اختراق" in tres["status"]:
+            tl_score += 5
+    breakdown["trendlines"] = min(15, tl_score)
+
+    # 4. الزخم (15)
+    mom_score = 0
+    if 35 <= tf1h["rsi14"] <= 66:
+        mom_score += 6
+    if 40 <= tf15m["rsi14"] <= 70:
+        mom_score += 5
+    if tf15m["close"] > tf15m["ema20"]:
+        mom_score += 4
+    breakdown["momentum"] = min(15, mom_score)
+
+    # 5. حجم التداول والسيولة (10)
+    vol_score = 0
+    if tf15m["volume_ratio_vs_avg20"] >= 1.35:
+        vol_score += 6
+    elif tf15m["volume_ratio_vs_avg20"] >= 1.1:
+        vol_score += 3
+    if tf1h["volume_ratio_vs_avg20"] >= 1.2 or depth_info["bid_ask_ratio"] >= 1.05:
+        vol_score += 4
+    breakdown["volume"] = min(10, vol_score)
+
+    # 6. محفز الاختراق أو الارتداد (15)
+    trig_score = 10
+    if pa15["volume_confirmed"] or tf15m["is_bullish_candle"]:
+        trig_score += 5
+    breakdown["trigger_price_action"] = min(15, trig_score)
+
+    # 7. توافق الفريمات (5)
+    aligned_count = sum(1 for tf in (tf4h, tf1h, tf15m) if tf["trend"] == "صاعد" or tf["price_action"]["bias"] == "صاعد")
+    breakdown["tf_alignment"] = 5 if aligned_count == 3 else (3 if aligned_count == 2 else 1)
+
+    total_score = sum(breakdown.values())
+    if total_score < MIN_SCORE_TO_ALERT:
+        return None
+
+    return {
+        "score": total_score,
+        "breakdown": breakdown,
+        "setup_type": pa15["classification"] if pa15["classification"] in BULLISH_TRIGGERS else pa1h["classification"],
+    }
+
+
+# =========================
+# 4. رسم الشارت الفعلي (Matplotlib)
+# =========================
+_CHART_TREND_EN = {
+    "صاعد": "UP",
+    "هابط": "DOWN",
+    "عرضي / انتقالي": "RANGE",
+}
+
+_CHART_SETUP_EN = {
+    "اختراق مقاومة حقيقي": "Confirmed Res Breakout",
+    "اختراق مقاومة كاذب": "Fake Res Breakout",
+    "كسر دعم حقيقي": "Confirmed Sup Breakdown",
+    "كسر دعم كاذب": "Fake Sup Breakdown",
+    "ارتداد من الدعم": "Support Bounce",
+    "رفض السعر عند المقاومة": "Resistance Rejection",
+    "إعادة اختبار المقاومة بعد اختراقها": "Res-to-Sup Retest",
+    "إعادة اختبار الدعم بعد كسره": "Sup-to-Res Retest",
+    "اختراق وإعادة اختبار خط الاتجاه الهابط": "Down-TL Break & Retest",
+    "اختراق خط الاتجاه الهابط": "Down-TL Breakout",
+    "كسر وإعادة اختبار خط الاتجاه الصاعد": "Up-TL Break & Retest",
+    "كسر خط الاتجاه الصاعد": "Up-TL Breakdown",
+    "حركة عرضية داخل النطاق": "Range-Bound",
+}
+
+_CHART_TL_DIR_EN = {"صاعد": "UP", "هابط": "DOWN", "أفقي": "FLAT"}
+
+
+def _plot_timeframe_panel(ax: Any, tf_data: Dict[str, Any], title: str, risk_plan: Optional[Dict[str, Any]] = None) -> None:
+    candles = tf_data["candles"][-80:]
+    offset = len(tf_data["candles"]) - len(candles)
+    n = len(candles)
+
+    ax.set_facecolor("#0f172a")
+    ax.grid(True, color="#1e293b", linestyle="--", linewidth=0.6, alpha=0.7)
+
+    # رسم الشموع اليابانية
+    for idx, c in enumerate(candles):
+        color = "#22c55e" if c["close"] >= c["open"] else "#ef4444"
+        ax.plot([idx, idx], [c["low"], c["high"]], color=color, linewidth=0.9, zorder=2)
+        body_low = min(c["open"], c["close"])
+        body_h = max(abs(c["close"] - c["open"]), (c["high"] - c["low"]) * 0.04)
+        rect = patches.Rectangle((idx - 0.32, body_low), 0.64, body_h, facecolor=color, edgecolor=color, zorder=3)
+        ax.add_patch(rect)
+
+    # مناطق الدعم (أخضر) والمقاومة (أحمر) مع كتابة السعر وعدد الاختبارات
+    for z in tf_data["supports"][-3:]:
+        alpha = 0.28 if z["confirmed_repeated"] else 0.14
+        lw = 1.6 if z["confirmed_repeated"] else 0.9
+        ax.axhspan(z["low"], z["high"], color="#22c55e", alpha=alpha, zorder=1)
+        ax.axhline(z["level"], color="#4ade80", linestyle="-", linewidth=lw, alpha=0.85)
+        ax.text(n + 0.5, z["level"], f"S {z['level']:.6g} ({z['touches']}x)", color="#86efac", fontsize=7.5, va="center")
+
+    for z in tf_data["resistances"][:3]:
+        alpha = 0.28 if z["confirmed_repeated"] else 0.14
+        lw = 1.6 if z["confirmed_repeated"] else 0.9
+        ax.axhspan(z["low"], z["high"], color="#ef4444", alpha=alpha, zorder=1)
+        ax.axhline(z["level"], color="#f87171", linestyle="-", linewidth=lw, alpha=0.85)
+        ax.text(n + 0.5, z["level"], f"R {z['level']:.6g} ({z['touches']}x)", color="#fca5a5", fontsize=7.5, va="center")
+
+    # القمم والقيعان المحورية المؤكدة
+    sh_x = [i - offset for i, _ in tf_data["swing_highs"] if i >= offset]
+    sh_y = [p for i, p in tf_data["swing_highs"] if i >= offset]
+    sl_x = [i - offset for i, _ in tf_data["swing_lows"] if i >= offset]
+    sl_y = [p for i, p in tf_data["swing_lows"] if i >= offset]
+    if sh_x:
+        ax.scatter(sh_x, sh_y, color="#f59e0b", marker="v", s=24, zorder=4, label="Pivot High")
+    if sl_x:
+        ax.scatter(sl_x, sl_y, color="#38bdf8", marker="^", s=24, zorder=4, label="Pivot Low")
+
+    # خطوط الاتجاه الخاصة بهذا الفريم
+    for role, col in (("support", "#38bdf8"), ("resistance", "#f472b6")):
+        tl = tf_data["trendlines"].get(role)
+        if tl:
+            x0 = max(0, tl["start_index"] - offset)
+            x1 = n - 1
+            y0 = tl["intercept"] + tl["slope"] * (x0 + offset)
+            y1 = tl["intercept"] + tl["slope"] * (x1 + offset)
+            dir_en = _CHART_TL_DIR_EN.get(tl["direction"], "TL")
+            lbl = f"{'Sup' if role == 'support' else 'Res'} TL ({dir_en}, {tl['touches']}t)"
+            ax.plot([x0, x1], [y0, y1], color=col, linestyle="-.", linewidth=1.6, zorder=4, label=lbl)
+
+    # خطة التداول على فريم 15m
+    if risk_plan:
+        ax.axhline(risk_plan["reference_entry"], color="#eab308", linestyle=":", linewidth=1.4)
+        ax.text(1, risk_plan["reference_entry"], f"ENTRY {risk_plan['reference_entry']:.6g}", color="#fde047", fontsize=8, va="bottom")
+        ax.axhline(risk_plan["stop_loss"], color="#ef4444", linestyle="--", linewidth=1.4)
+        ax.text(1, risk_plan["stop_loss"], f"SL {risk_plan['stop_loss']:.6g}", color="#fca5a5", fontsize=8, va="bottom")
+        for idx_t, t_val in enumerate(risk_plan["targets"], 1):
+            ax.axhline(t_val, color="#10b981", linestyle="--", linewidth=1.1, alpha=0.85)
+            ax.text(1, t_val, f"T{idx_t} {t_val:.6g}", color="#6ee7b7", fontsize=8, va="bottom")
+
+    ax.set_xlim(-1, n + 14)
+    ax.set_title(title, color="#f8fafc", fontsize=10, fontweight="bold", loc="left", pad=6)
+    ax.tick_params(colors="#94a3b8", labelsize=8)
+    for spine in ax.spines.values():
+        spine.set_color("#334155")
+
+
+def render_chart_png(
+    display_name: str,
+    market: str,
+    score_info: Dict[str, Any],
+    tf4h: Dict[str, Any],
+    tf1h: Dict[str, Any],
+    tf15m: Dict[str, Any],
+    risk_plan: Dict[str, Any],
+) -> Path:
+    CHARTS_DIR.mkdir(parents=True, exist_ok=True)
+    safe_name = "".join(ch if ch.isalnum() or ch in ("_", "-") else "_" for ch in display_name)
+    out_path = CHARTS_DIR / f"{market}_{safe_name}_{int(time.time())}.png"
+
+    fig = plt.figure(figsize=(14, 9), facecolor="#020617")
+    gs = fig.add_gridspec(2, 2, height_ratios=[1.25, 1.0], hspace=0.25, wspace=0.16)
+
+    ax15 = fig.add_subplot(gs[0, :])
+    ax1h = fig.add_subplot(gs[1, 0])
+    ax4h = fig.add_subplot(gs[1, 1])
+
+    setup_en = _CHART_SETUP_EN.get(score_info["setup_type"], "Bullish Setup")
+    t15_en = _CHART_TREND_EN.get(tf15m["trend"], "RANGE")
+    t1h_en = _CHART_TREND_EN.get(tf1h["trend"], "RANGE")
+    t4h_en = _CHART_TREND_EN.get(tf4h["trend"], "RANGE")
+    _plot_timeframe_panel(ax15, tf15m, f"{display_name} ({market}) | 15m Execution ({t15_en}) | Score {score_info['score']}/100 | {setup_en}", risk_plan)
+    _plot_timeframe_panel(ax1h, tf1h, f"1h Structure | Trend: {t1h_en} | RSI: {tf1h['rsi14']}")
+    _plot_timeframe_panel(ax4h, tf4h, f"4h Macro Trend | Trend: {t4h_en} | RSI: {tf4h['rsi14']}")
+    for ax in (ax15, ax1h, ax4h):
+        handles, labels = ax.get_legend_handles_labels()
+        if handles:
+            ax.legend(loc="upper left", fontsize=7, facecolor="#020617", edgecolor="#334155", labelcolor="#e2e8f0", framealpha=0.85)
+
+    fig.suptitle(
+        f"Binance {market} - {display_name} | Independent Multi-TF S/R & Trendlines",
+        color="#f1f5f9",
+        fontsize=12,
+        fontweight="bold",
+        y=0.97,
+    )
+    fig.savefig(out_path, dpi=150, bbox_inches="tight", facecolor=fig.get_facecolor())
+    plt.close(fig)
+    return out_path
+
+
+# =========================
+# 5. Gemini (للتلخيص فقط) + Telegram (صورة + تفاصيل)
+# =========================
 def analyze_with_gemini(candidate_payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     if not GEMINI_API_KEY:
-        raise RuntimeError("GEMINI_API_KEY missing")
+        return None
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
     system_prompt = (
-        "أنت مساعد تلخيص عربي لإشارة فنية محسوبة بقواعد ثابتة. لا تنفذ صفقات ولا تغير قرار الإشارة أو مستوياتها. "
-        "لا تخترع أسعار دخول أو وقف أو أهداف ولا تذكر احتمال نجاح أو درجة ثقة. "
-        "أعد JSON فقط بالشكل: {\"summary_ar\": \"ملخص موجز للمخاطر والسياق\"}.\n"
+        "أنت مساعد تلخيص عربي لإشارة فنية محسوبة بقواعد ثابتة. لا تغيّر قرار الإشارة ولا تخترع أسعار دخول أو وقف أو أهداف. "
+        "أعد JSON فقط بالشكل: {\"summary_ar\": \"ملخص موجز للسياق والمخاطر في سطرين\"}.\n"
     )
+    compact_payload = {
+        "symbol": candidate_payload["display_name"],
+        "market": candidate_payload["market"],
+        "score": candidate_payload["score_info"]["score"],
+        "setup_type": candidate_payload["score_info"]["setup_type"],
+        "risk_plan": candidate_payload["risk_plan"],
+        "trends": {k: candidate_payload["timeframes"][k]["trend"] for k in ("4h", "1h", "15m")},
+        "price_actions": {k: candidate_payload["timeframes"][k]["price_action"]["classification"] for k in ("4h", "1h", "15m")},
+    }
     body = {
-        "contents": [{"role": "user", "parts": [{"text": f"{system_prompt}\n{json.dumps(candidate_payload, ensure_ascii=False)}"}]}],
+        "contents": [{"role": "user", "parts": [{"text": f"{system_prompt}\n{json.dumps(compact_payload, ensure_ascii=False)}"}]}],
         "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"},
     }
     resp = requests.post(url, headers={"x-goog-api-key": GEMINI_API_KEY}, json=body, timeout=30)
@@ -540,40 +881,87 @@ def should_suppress_alert(state: Dict[str, Any], key: str, setup_type: str, pric
     return elapsed_min < COOLDOWN_MINUTES and prev_setup == setup_type and price_diff_pct < SIGNIFICANT_PRICE_CHANGE_PCT
 
 
-def send_telegram_alert(display_name: str, market: str, price: float, liquidity: Dict[str, Any], confluence: Dict[str, Any], analysis: Dict[str, Any]) -> bool:
+def _format_tf_sr(tf: Dict[str, Any]) -> str:
+    sup = tf.get("nearest_support")
+    res = tf.get("nearest_resistance")
+    s_txt = f"{sup['level']} ({sup['touches']}x)" if sup else "-"
+    r_txt = f"{res['level']} ({res['touches']}x)" if res else "-"
+    return f"دعم {s_txt} | مقاومة {r_txt}"
+
+
+def _format_tf_tl(tf: Dict[str, Any]) -> str:
+    parts = []
+    for role in ("support", "resistance"):
+        tl = tf["trendlines"].get(role)
+        if tl:
+            parts.append(f"{tl['direction']} ({tl['touches']} لمسات، {tl['status']})")
+    return " / ".join(parts) if parts else "غير مكتمل"
+
+
+def send_telegram_alert(
+    display_name: str,
+    market: str,
+    liquidity: Dict[str, Any],
+    score_info: Dict[str, Any],
+    tf4h: Dict[str, Any],
+    tf1h: Dict[str, Any],
+    tf15m: Dict[str, Any],
+    risk_plan: Dict[str, Any],
+    summary_ar: str,
+    chart_path: Path,
+) -> bool:
     if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
-        print(f"Telegram not configured: {display_name}")
+        print(f"Telegram not configured: {display_name} | chart: {chart_path}")
         return False
-    s1 = confluence["strategy_1_trend_alignment"]
-    s2 = confluence["strategy_2_sr_momentum"]
-    s3 = confluence["strategy_3_volume_liquidity"]
-    targets_str = " | ".join(str(t) for t in analysis.get("targets", []))
-    lines = [
-        f"<b>إشارة شراء محتملة (توافق 3/3): {html.escape(str(display_name))}</b>",
-        f"<b>السوق:</b> Binance {html.escape(str(market))} | <b>الإعداد:</b> {html.escape(str(analysis.get('setup_type')))} | إشارة آلية غير مختبرة",
-        f"1) الاتجاه/المكان: 4h={s1['trend_4h']} | 1h={s1['trend_1h']}",
-        f"2) الزخم: RSI 1h={s2['rsi_1h']} | 15m={s2['rsi_15m']}",
-        f"3) الحجم/السيولة: حجم 15m x{s3['vol_ratio_15m']} | حجم 1h x{s3['vol_ratio_1h']} | السبريد {s3['spread_pct']}%",
-        f"<b>الدعم/المقاومة (15m):</b> {html.escape(str(analysis.get('sr_summary')))}",
-        f"<b>حالة الاختراق:</b> {html.escape(str(analysis.get('breakout_summary')))}",
-        f"<b>خط الاتجاه:</b> {html.escape(str(analysis.get('trendline_summary')))}",
-        f"<b>السعر المرجعي:</b> {price}",
-        f"<b>الدخول المقترح:</b> {analysis.get('entry_zone')}",
-        f"<b>الوقف الافتراضي:</b> {analysis.get('stop_loss')}",
-        f"<b>الأهداف الافتراضية:</b> {targets_str}",
+
+    targets_lines = "\n".join(
+        f"  T{i}: {t} (R:R {rr}:1)" for i, (t, rr) in enumerate(zip(risk_plan["targets"], risk_plan["rr_ratios"]), 1)
+    )
+    full_msg = "\n".join([
+        f"<b>إشارة شراء: {html.escape(display_name)} ({html.escape(market)})</b>",
+        f"<b>التقييم:</b> {score_info['score']}/100 | <b>الإعداد:</b> {html.escape(score_info['setup_type'])}",
+        f"<b>الاتجاه:</b> 4h={tf4h['trend']} | 1h={tf1h['trend']} | 15m={tf15m['trend']}",
+        f"<b>المستويات 4h:</b> {_format_tf_sr(tf4h)}",
+        f"<b>المستويات 1h:</b> {_format_tf_sr(tf1h)}",
+        f"<b>المستويات 15m:</b> {_format_tf_sr(tf15m)}",
+        f"<b>سلوك السعر (15m):</b> {html.escape(tf15m['price_action']['classification'])}",
+        f"<b>خطوط الاتجاه (15m):</b> {html.escape(_format_tf_tl(tf15m))}",
+        f"<b>منطقة الدخول:</b> {risk_plan['entry_low']} - {risk_plan['entry_high']}",
+        f"<b>وقف الخسارة:</b> {risk_plan['stop_loss']}",
+        f"<b>الأهداف:</b>\n{targets_lines}",
         f"<b>السيولة:</b> ${liquidity['volume_24h_usd']:,.0f} | سبريد {liquidity['spread_pct']}%",
-        f"<b>ملخص:</b> {html.escape(str(analysis.get('summary_ar', '')))}",
-    ]
-    msg = "\n".join(lines)
-    tg_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+        f"<b>ملخص Gemini:</b> {html.escape(summary_ar)}",
+    ])
+
     try:
-        resp = requests.post(tg_url, json={"chat_id": TELEGRAM_CHAT_ID, "text": msg, "parse_mode": "HTML"}, timeout=REQUEST_TIMEOUT)
-        resp.raise_for_status()
+        # إرسال الصورة أولاً مع كابشن مختصر، ثم النص الكامل إذا تجاوز حد الكابشن (1024 حرف)
+        photo_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendPhoto"
+        caption = full_msg if len(full_msg) <= 1000 else f"<b>{html.escape(display_name)} ({market}) | التقييم: {score_info['score']}/100</b>"
+        with chart_path.open("rb") as img_f:
+            resp = requests.post(
+                photo_url,
+                data={"chat_id": TELEGRAM_CHAT_ID, "caption": caption, "parse_mode": "HTML"},
+                files={"photo": img_f},
+                timeout=REQUEST_TIMEOUT,
+            )
+            resp.raise_for_status()
+
+        if len(full_msg) > 1000:
+            msg_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+            resp2 = requests.post(
+                msg_url,
+                json={"chat_id": TELEGRAM_CHAT_ID, "text": full_msg, "parse_mode": "HTML"},
+                timeout=REQUEST_TIMEOUT,
+            )
+            resp2.raise_for_status()
     except requests.RequestException:
         raise RuntimeError("Telegram delivery failed; verify network, bot token, and chat ID") from None
     return True
 
 
+# =========================
+# 6. التشغيل الدوري والـ Backtesting
+# =========================
 def run_scan_once() -> None:
     print(f"[{datetime.now(timezone.utc).isoformat()}] Scanning Spot + Alpha...")
     state = load_state()
@@ -583,7 +971,7 @@ def run_scan_once() -> None:
     print(f"Liquid Spot: {len(spot_symbols)} | Liquid Alpha: {len(alpha_symbols)}")
 
     combined = spot_symbols[:70] + alpha_symbols[:40]
-    gemini_candidates = []
+    scored_candidates = []
 
     for item in combined:
         market = item["market"]
@@ -600,94 +988,175 @@ def run_scan_once() -> None:
                 }
             if not depth_info:
                 continue
-            tf4h = find_independent_sr_and_trendline(fetch_klines(market, symbol, "4h", 240))
-            tf1h = find_independent_sr_and_trendline(fetch_klines(market, symbol, "1h", 240))
-            tf15m = find_independent_sr_and_trendline(fetch_klines(market, symbol, "15m", 240))
-            confluence = evaluate_three_strategies(tf4h, tf1h, tf15m, depth_info)
-            if not confluence:
+
+            tf4h = analyze_timeframe(fetch_klines(market, symbol, "4h", 240), "4h")
+            tf1h = analyze_timeframe(fetch_klines(market, symbol, "1h", 240), "1h")
+            tf15m = analyze_timeframe(fetch_klines(market, symbol, "15m", 240), "15m")
+
+            score_info = score_setup_100(tf4h, tf1h, tf15m, depth_info)
+            if not score_info:
                 continue
-            risk_plan = build_reference_risk_plan(tf15m)
+
+            risk_plan = build_risk_plan_with_resistances(tf4h, tf1h, tf15m)
             if not risk_plan:
                 continue
-            if should_suppress_alert(state, state_key, confluence["setup_type"], item["price"]):
+
+            if should_suppress_alert(state, state_key, score_info["setup_type"], item["price"]):
                 continue
-            gemini_candidates.append({
+
+            scored_candidates.append({
                 "market": market,
                 "symbol": symbol,
                 "display_name": item["display_name"],
                 "state_key": state_key,
                 "price": item["price"],
-                "change_24h_pct": item["change_24h_pct"],
-                "confluence_3_of_3": confluence,
-                "reference_risk_plan": risk_plan,
+                "score_info": score_info,
+                "risk_plan": risk_plan,
                 "liquidity": {"volume_24h_usd": round(item["volume_24h_usd"], 2), **depth_info},
                 "timeframes": {"4h": tf4h, "1h": tf1h, "15m": tf15m},
             })
-            if len(gemini_candidates) >= MAX_CANDIDATES_FOR_GEMINI:
-                break
         except Exception as e:
             print(f"Skip {state_key}: {e}")
 
-    print(f"Alert candidates: {len(gemini_candidates)}")
-    for cand in gemini_candidates:
+    scored_candidates.sort(key=lambda c: c["score_info"]["score"], reverse=True)
+    top_candidates = scored_candidates[:MAX_CANDIDATES_FOR_GEMINI]
+    print(f"Qualified candidates (score >= {MIN_SCORE_TO_ALERT}): {len(top_candidates)}")
+
+    for cand in top_candidates:
         try:
-            analysis = {}
+            gemini_res = {}
             if GEMINI_API_KEY:
                 try:
-                    analysis = analyze_with_gemini(cand) or {}
+                    gemini_res = analyze_with_gemini(cand) or {}
                 except Exception as e:
                     print(f"Gemini summary unavailable for {cand['display_name']}: {e}")
-            risk_plan = cand["reference_risk_plan"]
-            tf15m = cand["timeframes"]["15m"]
-            support = tf15m.get("nearest_support")
-            resistance = tf15m.get("nearest_resistance")
-            line_support = tf15m["trendlines"].get("support_from_lows")
-            line_resistance = tf15m["trendlines"].get("resistance_from_highs")
-            def zone_text(zone):
-                if not zone:
-                    return "غير متاح"
-                quality = "متكرر" if zone["confirmed_repeated"] else "لمسة واحدة"
-                return f"{zone['level']} (لمسات قاع/قمة={zone['touches']}، {quality}، نطاق {zone['low']}–{zone['high']})"
-            def line_text(line):
-                if not line:
-                    return "لا توجد نقاط كافية"
-                return f"{line['direction']}، الميل {line['slope_pct_per_candle']}%/شمعة، إسقاط {line['projected_price_now']}، R²={line['r_squared']}"
-            targets = [f"T{i}: {value} ({risk_plan['risk_reward_ratios'][i-1]}R)" for i, value in enumerate(risk_plan["targets"], 1)]
-            alert_payload = {
-                "setup_type": cand["confluence_3_of_3"]["setup_type"],
-                "entry_zone": f"مرجعي عند إغلاق 15m: {risk_plan['reference_entry']}",
-                "stop_loss": f"{risk_plan['hypothetical_stop']}",
-                "targets": targets,
-                "sr_summary": f"الدعم الأقرب: {zone_text(support)} | المقاومة الأقرب: {zone_text(resistance)}",
-                "breakout_summary": f"{tf15m['breakout']['classification']} عند {tf15m['breakout'].get('level')}",
-                "trendline_summary": f"دعم: {line_text(line_support)} | مقاومة: {line_text(line_resistance)}",
-                "summary_ar": analysis.get("summary_ar") or "إشارة قواعدية على شموع مكتملة؛ المستويات افتراضية وغير مختبرة تاريخيًا.",
-            }
-            setup_type = cand["confluence_3_of_3"]["setup_type"]
-            if not should_suppress_alert(state, cand["state_key"], setup_type, cand["price"]):
-                sent = send_telegram_alert(
-                    cand["display_name"],
-                    cand["market"],
-                    risk_plan["reference_entry"],
-                    cand["liquidity"],
-                    cand["confluence_3_of_3"],
-                    alert_payload,
-                )
-                if sent:
-                    state[cand["state_key"]] = {"timestamp": time.time(), "setup_type": setup_type, "price": cand["price"]}
-                    print(f"Alert sent: {cand['display_name']}")
-            time.sleep(4)
+
+            summary_ar = gemini_res.get("summary_ar") or "إشارة قواعدية مبنية على إغلاق الشموع المكتملة."
+            chart_path = render_chart_png(
+                cand["display_name"],
+                cand["market"],
+                cand["score_info"],
+                cand["timeframes"]["4h"],
+                cand["timeframes"]["1h"],
+                cand["timeframes"]["15m"],
+                cand["risk_plan"],
+            )
+            sent = send_telegram_alert(
+                cand["display_name"],
+                cand["market"],
+                cand["liquidity"],
+                cand["score_info"],
+                cand["timeframes"]["4h"],
+                cand["timeframes"]["1h"],
+                cand["timeframes"]["15m"],
+                cand["risk_plan"],
+                summary_ar,
+                chart_path,
+            )
+            if sent:
+                state[cand["state_key"]] = {
+                    "timestamp": time.time(),
+                    "setup_type": cand["score_info"]["setup_type"],
+                    "price": cand["price"],
+                }
+                print(f"Alert + chart sent: {cand['display_name']} ({cand['score_info']['score']}/100)")
+            time.sleep(3)
         except Exception as e:
-            print(f"Alert processing error for {cand['display_name']}: {e}")
+            print(f"Alert error for {cand['display_name']}: {e}")
+
     save_state(state)
     print("Done.")
 
 
+def run_backtest(
+    candles_15m: List[Dict[str, float]],
+    candles_1h: List[Dict[str, float]],
+    candles_4h: List[Dict[str, float]],
+    fee_pct: float = 0.001,
+    slippage_pct: float = 0.0005,
+) -> Dict[str, Any]:
+    """
+    اختبار تاريخي خالٍ من Look-Ahead Bias مع احتساب الرسوم (0.1% لكل طرف) والانزلاق (0.05%).
+    """
+    trades: List[float] = []
+    equity = 1.0
+    peak = 1.0
+    max_dd = 0.0
+    i = 80
+    depth_mock = {"spread_pct": 0.1, "bid_ask_ratio": 1.1}
+
+    while i < len(candles_15m) - 2:
+        t_now = candles_15m[i]["open_time"] + 15 * 60_000
+        sub15 = candles_15m[max(0, i - 180) : i + 1]
+        sub1h = [c for c in candles_1h if c["open_time"] + 60 * 60_000 <= t_now][-180:]
+        sub4h = [c for c in candles_4h if c["open_time"] + 4 * 60 * 60_000 <= t_now][-180:]
+        if len(sub1h) < 35 or len(sub4h) < 35:
+            i += 1
+            continue
+
+        tf4h = analyze_timeframe(sub4h, "4h")
+        tf1h = analyze_timeframe(sub1h, "1h")
+        tf15m = analyze_timeframe(sub15, "15m")
+        score_info = score_setup_100(tf4h, tf1h, tf15m, depth_mock)
+        if not score_info:
+            i += 1
+            continue
+        plan = build_risk_plan_with_resistances(tf4h, tf1h, tf15m)
+        if not plan:
+            i += 1
+            continue
+
+        # الدخول في افتتاح الشمعة التالية مع انزلاق ورسوم
+        entry_price = candles_15m[i + 1]["open"] * (1.0 + slippage_pct)
+        stop = plan["stop_loss"]
+        target = plan["targets"][1]  # T2
+        exit_price = candles_15m[min(i + 20, len(candles_15m) - 1)]["close"]
+        exit_idx = min(i + 20, len(candles_15m) - 1)
+
+        for j in range(i + 1, min(i + 40, len(candles_15m))):
+            bar = candles_15m[j]
+            if bar["low"] <= stop:
+                exit_price = stop * (1.0 - slippage_pct)
+                exit_idx = j
+                break
+            if bar["high"] >= target:
+                exit_price = target * (1.0 - slippage_pct)
+                exit_idx = j
+                break
+
+        gross_ret = (exit_price - entry_price) / entry_price
+        net_ret = gross_ret - (2.0 * fee_pct)
+        trades.append(net_ret)
+        equity *= (1.0 + net_ret)
+        peak = max(peak, equity)
+        max_dd = max(max_dd, (peak - equity) / peak)
+        i = exit_idx + 1
+
+    wins = sum(1 for r in trades if r > 0)
+    return {
+        "total_trades": len(trades),
+        "win_rate_pct": round((wins / len(trades)) * 100.0, 2) if trades else 0.0,
+        "total_return_pct": round((equity - 1.0) * 100.0, 2),
+        "max_drawdown_pct": round(max_dd * 100.0, 2),
+        "fee_per_side_pct": fee_pct * 100.0,
+        "slippage_per_side_pct": slippage_pct * 100.0,
+    }
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--loop", action="store_true")
+    parser.add_argument("--loop", action="store_true", help="تشغيل مستمر كل 15 دقيقة")
+    parser.add_argument("--backtest", type=str, default="", help="تشغيل اختبار تاريخي لعملة مثل BTCUSDT")
     args = parser.parse_args()
-    if args.loop:
+
+    if args.backtest:
+        sym = args.backtest.upper()
+        c15 = fetch_klines("Spot", sym, "15m", 500)
+        c1h = fetch_klines("Spot", sym, "1h", 500)
+        c4h = fetch_klines("Spot", sym, "4h", 300)
+        stats = run_backtest(c15, c1h, c4h)
+        print(json.dumps(stats, ensure_ascii=False, indent=2))
+    elif args.loop:
         while True:
             try:
                 run_scan_once()
