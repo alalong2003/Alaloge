@@ -5,9 +5,9 @@
     "price": 0.1488
   },
   "Spot:TAOUSDT": {
-    "timestamp": 1797040676.0366032,
+    "timestamp": 1797074233.2689526,
     "setup_type": "اختراق مقاومة حقيقي",
-    "price": 146.4
+    "price": 146.8
   },
   "Spot:ALLOUSDT": {
     "timestamp": 1797040680.4618688,
@@ -48,5 +48,20 @@
     "timestamp": 1797065095.128219,
     "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
     "price": 0.1139
+  },
+  "Alpha:ALPHA_191USDT": {
+    "timestamp": 1797074238.2088518,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 0.028647344405454283
+  },
+  "Spot:QQQBUSDT": {
+    "timestamp": 1797074243.2000437,
+    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
+    "price": 643.27
+  },
+  "Spot:AVAXUSDT": {
+    "timestamp": 1797074248.0422175,
+    "setup_type": "ارتداد من الدعم",
+    "price": 5.834
   }
 }
