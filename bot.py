@@ -109,12 +109,14 @@ def fetch_alpha_usdt_symbols() -> List[Dict[str, Any]]:
         if price <= 0 or vol24 < MIN_DAILY_VOLUME_USD:
             continue
         pair_symbol = f"{alpha_id}{QUOTE_ASSET}"
+        liq_usd = float(t.get("liquidity", 0.0) or 0.0)
         candidates.append({
             "market": "Alpha",
             "symbol": pair_symbol,
             "display_name": f"{token_sym} (Alpha)",
             "price": price,
             "volume_24h_usd": vol24,
+            "liquidity_usd": liq_usd,
             "change_24h_pct": chg24,
         })
     candidates.sort(key=lambda x: x["volume_24h_usd"], reverse=True)
@@ -124,7 +126,7 @@ def fetch_alpha_usdt_symbols() -> List[Dict[str, Any]]:
 def check_spread_and_depth(market: str, symbol: str) -> Optional[Dict[str, float]]:
     if market == "Alpha":
         res = get_json(f"{ALPHA_BASE_URL}/bapi/defi/v1/public/alpha-trade/fullDepth", params={"symbol": symbol, "limit": 50})
-        book = res.get("data", {}) if isinstance(res, dict) else {}
+        book = (res.get("data") if isinstance(res, dict) else None) or {}
     else:
         book = get_json(f"{BINANCE_BASE_URL}/api/v3/depth", params={"symbol": symbol, "limit": 50})
 
@@ -160,7 +162,7 @@ def fetch_klines(market: str, symbol: str, interval: str, limit: int = 240) -> L
             f"{ALPHA_BASE_URL}/bapi/defi/v1/public/alpha-trade/klines",
             params={"symbol": symbol, "interval": interval, "limit": limit},
         )
-        raw = res.get("data", []) if isinstance(res, dict) else []
+        raw = (res.get("data") if isinstance(res, dict) else None) or []
     else:
         raw = get_json(
             f"{BINANCE_BASE_URL}/api/v3/klines",
@@ -589,6 +591,13 @@ def run_scan_once() -> None:
         state_key = f"{market}:{symbol}"
         try:
             depth_info = check_spread_and_depth(market, symbol)
+            if not depth_info and market == "Alpha" and item.get("liquidity_usd", 0.0) >= 50000:
+                depth_info = {
+                    "spread_pct": 0.15,
+                    "bid_depth_1pct_usd": round(item["liquidity_usd"] / 2.0, 2),
+                    "ask_depth_1pct_usd": round(item["liquidity_usd"] / 2.0, 2),
+                    "bid_ask_ratio": 1.0,
+                }
             if not depth_info:
                 continue
             tf4h = find_independent_sr_and_trendline(fetch_klines(market, symbol, "4h", 240))
