@@ -1,1 +1,17 @@
-{}
+{
+  "Spot:ATUSDT": {
+    "timestamp": 1797040671.631848,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 0.1488
+  },
+  "Spot:TAOUSDT": {
+    "timestamp": 1797040676.0366032,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 146.4
+  },
+  "Spot:ALLOUSDT": {
+    "timestamp": 1797040680.4618688,
+    "setup_type": "كسر دعم كاذب",
+    "price": 0.1271
+  }
+}
