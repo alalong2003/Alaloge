@@ -32,7 +32,7 @@ COOLDOWN_MINUTES = int(os.getenv("COOLDOWN_MINUTES", "180"))
 SIGNIFICANT_PRICE_CHANGE_PCT = float(os.getenv("SIGNIFICANT_PRICE_CHANGE_PCT", "3.0"))
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 
@@ -926,7 +926,6 @@ def render_chart_png(
 def analyze_with_gemini(candidate_payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     if not GEMINI_API_KEY:
         return None
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
     system_prompt = (
         "أنت مساعد تلخيص عربي لإشارة فنية محسوبة بقواعد ثابتة. لا تغيّر قرار الإشارة ولا تخترع أسعار دخول أو وقف أو أهداف. "
         "أعد JSON فقط بالشكل: {\"summary_ar\": \"ملخص موجز للسياق والمخاطر في سطرين\"}.\n"
@@ -942,12 +941,25 @@ def analyze_with_gemini(candidate_payload: Dict[str, Any]) -> Optional[Dict[str,
     }
     body = {
         "contents": [{"role": "user", "parts": [{"text": f"{system_prompt}\n{json.dumps(compact_payload, ensure_ascii=False)}"}]}],
-        "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"},
+        "generationConfig": {"responseMimeType": "application/json"},
     }
-    resp = requests.post(url, headers={"x-goog-api-key": GEMINI_API_KEY}, json=body, timeout=30)
-    resp.raise_for_status()
-    text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
-    return json.loads(text)
+    candidates_models = []
+    for m in (GEMINI_MODEL, "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"):
+        if m and m not in candidates_models:
+            candidates_models.append(m)
+    last_err: Optional[Exception] = None
+    for model_id in candidates_models:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_id}:generateContent"
+        try:
+            resp = requests.post(url, headers={"x-goog-api-key": GEMINI_API_KEY}, json=body, timeout=30)
+            resp.raise_for_status()
+            out_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+            return json.loads(out_text)
+        except Exception as exc:
+            last_err = exc
+    if last_err:
+        raise last_err
+    return None
 
 
 def should_suppress_alert(state: Dict[str, Any], key: str, setup_type: str, price: float) -> bool:
