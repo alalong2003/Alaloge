@@ -200,6 +200,44 @@ def fetch_klines(market: str, symbol: str, interval: str, limit: int = 240) -> L
     return [c for c in parsed if c["open_time"] + interval_ms <= now_ms]
 
 
+def fetch_klines_paginated(market: str, symbol: str, interval: str, total_limit: int = 1500) -> List[Dict[str, float]]:
+    """جلب تاريخ أطول للاختبار التاريخي عبر تقسيم الطلبات مع استبعاد الشمعة المفتوحة."""
+    if market != "Spot" or total_limit <= 1000:
+        return fetch_klines(market, symbol, interval, min(total_limit, 1000))
+    interval_ms = {"15m": 15 * 60_000, "1h": 60 * 60_000, "4h": 4 * 60 * 60_000}[interval]
+    now_ms = int(time.time() * 1000)
+    all_candles: List[Dict[str, float]] = []
+    end_time: Optional[int] = None
+    remaining = total_limit
+    while remaining > 0:
+        batch = min(remaining, 1000)
+        params: Dict[str, Any] = {"symbol": symbol, "interval": interval, "limit": batch}
+        if end_time is not None:
+            params["endTime"] = end_time
+        raw = get_json(f"{BINANCE_BASE_URL}/api/v3/klines", params=params)
+        parsed = [
+            {
+                "open_time": int(k[0]) * (1000 if int(k[0]) < 1_000_000_000_000 else 1),
+                "open": float(k[1]),
+                "high": float(k[2]),
+                "low": float(k[3]),
+                "close": float(k[4]),
+                "volume": float(k[5]),
+                "quote_volume": float(k[7]) if len(k) > 7 else float(k[5]) * float(k[4]),
+            }
+            for k in raw
+        ]
+        closed = [c for c in parsed if c["open_time"] + interval_ms <= now_ms]
+        if not closed:
+            break
+        all_candles = closed + all_candles
+        end_time = closed[0]["open_time"] - 1
+        remaining -= len(closed)
+        if len(parsed) < batch:
+            break
+    return all_candles[-total_limit:]
+
+
 # =========================
 # 2. المؤشرات الفنية والمستويات وخطوط الاتجاه (بدون بيانات مستقبلية)
 # =========================
@@ -248,17 +286,23 @@ def cluster_pivot_zones(pivots: List[Tuple[int, float]], tolerance: float) -> Li
 
     zones = []
     for group in groups:
-        prices = [price for _, price in group]
+        # عدّ الزيارات المنفصلة فقط (فاصل 6 شموع على الأقل) لمنع تضخيم القمم/القيعان المتجاورة
+        sorted_g = sorted(group, key=lambda x: x[0])
+        distinct_touches: List[Tuple[int, float]] = []
+        for idx_p, pr in sorted_g:
+            if not distinct_touches or idx_p - distinct_touches[-1][0] >= 6:
+                distinct_touches.append((idx_p, pr))
+        prices = [price for _, price in distinct_touches]
         center = sum(prices) / len(prices)
         half_width = max(tolerance / 2.0, center * 0.0005)
         zones.append({
             "level": round(center, 8),
             "low": round(center - half_width, 8),
             "high": round(center + half_width, 8),
-            "touches": len(group),
-            "confirmed_repeated": len(group) >= 2,
-            "first_index": min(i for i, _ in group),
-            "last_index": max(i for i, _ in group),
+            "touches": len(distinct_touches),
+            "confirmed_repeated": len(distinct_touches) >= 2,
+            "first_index": distinct_touches[0][0],
+            "last_index": distinct_touches[-1][0],
         })
     return sorted(zones, key=lambda zone: zone["level"])
 
@@ -387,11 +431,17 @@ def classify_price_action(
     if trendline_sup and "كسر وإعادة اختبار" in trendline_sup["status"]:
         return {"classification": trendline_sup["status"], "bias": "هابط", "level": trendline_sup["projected_price_now"], "volume_confirmed": confirmed_vol}
 
-    # 2) اختراق/كسر كاذب بالذيول
+    # 2) اختراق/كسر كاذب (سواء بذيل شمعة واحدة أو بإغلاق شمعة خارج المنطقة ثم العودة داخلها في الشمعة التالية)
     if res_above and last_candle["high"] > res_above["high"] + buffer and close <= res_above["high"]:
         return {"classification": "اختراق مقاومة كاذب", "bias": "هابط", "level": res_above["level"], "volume_confirmed": confirmed_vol}
+    for rz in resistance_zones:
+        if prev_close > rz["high"] + buffer and close <= rz["high"]:
+            return {"classification": "اختراق مقاومة كاذب", "bias": "هابط", "level": rz["level"], "volume_confirmed": confirmed_vol}
     if sup_below and last_candle["low"] < sup_below["low"] - buffer and close >= sup_below["low"]:
         return {"classification": "كسر دعم كاذب", "bias": "صاعد", "level": sup_below["level"], "volume_confirmed": confirmed_vol}
+    for sz in support_zones:
+        if prev_close < sz["low"] - buffer and close >= sz["low"]:
+            return {"classification": "كسر دعم كاذب", "bias": "صاعد", "level": sz["level"], "volume_confirmed": confirmed_vol}
 
     # 3) إعادة اختبار المقاومة بعد اختراقها (تحول المقاومة إلى دعم)
     if res_below and prev_close > res_below["high"] and last_candle["low"] <= res_below["high"] + buffer and close > res_below["high"] and bullish_close:
@@ -435,15 +485,21 @@ def analyze_timeframe(candles: List[Dict[str, float]], timeframe_name: str) -> D
     last_candle, prev_candle = candles[-1], candles[-2]
     current_price = last_candle["close"]
 
-    # تأكيد Pivot فقط بعد إغلاق `window` شموع على اليمين (منع Look-Ahead)
+    # تأكيد Pivot فقط بعد إغلاق `window` شموع على اليمين + منع تكرار الشموع المتجاورة
     swing_highs: List[Tuple[int, float]] = []
     swing_lows: List[Tuple[int, float]] = []
     window = 3
     for i in range(window, len(candles) - window):
         if highs[i] == max(highs[i - window : i + window + 1]):
-            swing_highs.append((i, highs[i]))
+            if not swing_highs or i - swing_highs[-1][0] >= window + 1:
+                swing_highs.append((i, highs[i]))
+            elif highs[i] > swing_highs[-1][1]:
+                swing_highs[-1] = (i, highs[i])
         if lows[i] == min(lows[i - window : i + window + 1]):
-            swing_lows.append((i, lows[i]))
+            if not swing_lows or i - swing_lows[-1][0] >= window + 1:
+                swing_lows.append((i, lows[i]))
+            elif lows[i] < swing_lows[-1][1]:
+                swing_lows[-1] = (i, lows[i])
 
     ema20 = ema(closes, 20)[-1]
     ema50_series = ema(closes, 50)
@@ -595,13 +651,22 @@ def build_risk_plan_with_resistances(
     if len(rr_ratios) < 2 or rr_ratios[1] < MIN_RR_RATIO:
         return None
 
-    entry_low = round(min(entry, tf15m["ema20"]) if entry > tf15m["ema20"] else entry * 0.998, 8)
+    raw_entry_low = min(entry, tf15m["ema20"]) if entry > tf15m["ema20"] else entry * 0.998
+    # ضمان عدم تداخل منطقة الدخول مع وقف الخسارة أو تجاوزها للهدف الأول
+    entry_low = round(max(raw_entry_low, stop + 0.35 * risk), 8)
     entry_high = round(entry * 1.001, 8)
+    stop_rounded = round(stop, 8)
+    if not (stop_rounded < entry_low <= entry_high < targets[0]):
+        return None
+    if len(targets) >= 2 and not (targets[0] < targets[1]):
+        return None
+    if len(targets) == 3 and not (targets[1] < targets[2]):
+        return None
     return {
         "entry_low": entry_low,
         "entry_high": entry_high,
         "reference_entry": round(entry, 8),
-        "stop_loss": round(stop, 8),
+        "stop_loss": stop_rounded,
         "targets": targets,
         "rr_ratios": rr_ratios,
         "atr14_15m": round(atr, 8),
@@ -1076,6 +1141,30 @@ def run_scan_once() -> None:
     print("Done.")
 
 
+def _summarize_trades(trades: List[float]) -> Dict[str, Any]:
+    if not trades:
+        return {"trades": 0, "win_rate_pct": 0.0, "total_return_pct": 0.0, "max_drawdown_pct": 0.0, "profit_factor": 0.0}
+    equity, peak, max_dd = 1.0, 1.0, 0.0
+    wins, gross_win, gross_loss = 0, 0.0, 0.0
+    for r in trades:
+        if r > 0:
+            wins += 1
+            gross_win += r
+        else:
+            gross_loss += abs(r)
+        equity *= (1.0 + r)
+        peak = max(peak, equity)
+        max_dd = max(max_dd, (peak - equity) / peak)
+    pf = round(gross_win / gross_loss, 2) if gross_loss > 0 else 99.0
+    return {
+        "trades": len(trades),
+        "win_rate_pct": round((wins / len(trades)) * 100.0, 2),
+        "total_return_pct": round((equity - 1.0) * 100.0, 2),
+        "max_drawdown_pct": round(max_dd * 100.0, 2),
+        "profit_factor": pf,
+    }
+
+
 def run_backtest(
     candles_15m: List[Dict[str, float]],
     candles_1h: List[Dict[str, float]],
@@ -1084,12 +1173,11 @@ def run_backtest(
     slippage_pct: float = 0.0005,
 ) -> Dict[str, Any]:
     """
-    اختبار تاريخي خالٍ من Look-Ahead Bias مع احتساب الرسوم (0.1% لكل طرف) والانزلاق (0.05%).
+    اختبار تاريخي (Long-Only متوافق مع Spot/Alpha) خالٍ من Look-Ahead Bias:
+    - يحاكي جني الأرباح التدريجي عند T1 وT2 وT3 (ثلث لكل هدف) مع تحريك الوقف لنقطة التعادل بعد T1.
+    - يحتسب الرسوم (0.1% لكل طرف) والانزلاق (0.05% لكل طرف) ويقسم النتائج داخل/خارج العينة.
     """
     trades: List[float] = []
-    equity = 1.0
-    peak = 1.0
-    max_dd = 0.0
     i = 80
     depth_mock = {"spread_pct": 0.1, "bid_ask_ratio": 1.1}
 
@@ -1114,46 +1202,56 @@ def run_backtest(
             i += 1
             continue
 
-        # الدخول في افتتاح الشمعة التالية مع انزلاق ورسوم، وتجاهل الصفقة إذا أحدث الافتتاح فجوة تلغي الوقف أو الهدف
         entry_price = candles_15m[i + 1]["open"] * (1.0 + slippage_pct)
-        stop = plan["stop_loss"]
-        target = plan["targets"][1]  # T2
-        if entry_price <= stop or entry_price >= plan["targets"][0]:
+        active_stop = plan["stop_loss"]
+        targets = plan["targets"]
+        if entry_price <= active_stop or entry_price >= targets[0]:
             i += 1
             continue
-        if (target - entry_price) / (entry_price - stop) < MIN_RR_RATIO:
+        if (targets[1] - entry_price) / (entry_price - active_stop) < MIN_RR_RATIO:
             i += 1
             continue
 
         window_end = min(i + 41, len(candles_15m))
         exit_idx = window_end - 1
-        exit_price = candles_15m[exit_idx]["close"] * (1.0 - slippage_pct)
+        rem_weight = 1.0
+        leg_weight = 1.0 / len(targets)
+        gross_ret = 0.0
+        next_target_idx = 0
 
         for j in range(i + 1, window_end):
             bar = candles_15m[j]
-            if bar["low"] <= stop:
-                exit_price = stop * (1.0 - slippage_pct)
+            if bar["low"] <= active_stop:
+                exit_p = active_stop * (1.0 - slippage_pct)
+                gross_ret += rem_weight * ((exit_p - entry_price) / entry_price)
+                rem_weight = 0.0
                 exit_idx = j
                 break
-            if bar["high"] >= target:
-                exit_price = target * (1.0 - slippage_pct)
+            while next_target_idx < len(targets) and bar["high"] >= targets[next_target_idx]:
+                exit_p = targets[next_target_idx] * (1.0 - slippage_pct)
+                w = rem_weight if next_target_idx == len(targets) - 1 else min(leg_weight, rem_weight)
+                gross_ret += w * ((exit_p - entry_price) / entry_price)
+                rem_weight -= w
+                if next_target_idx == 0:
+                    active_stop = max(active_stop, entry_price * (1.0 + 2.0 * fee_pct))
+                next_target_idx += 1
+            if rem_weight <= 1e-9:
                 exit_idx = j
                 break
 
-        gross_ret = (exit_price - entry_price) / entry_price
+        if rem_weight > 1e-9:
+            timeout_p = candles_15m[exit_idx]["close"] * (1.0 - slippage_pct)
+            gross_ret += rem_weight * ((timeout_p - entry_price) / entry_price)
+
         net_ret = gross_ret - (2.0 * fee_pct)
         trades.append(net_ret)
-        equity *= (1.0 + net_ret)
-        peak = max(peak, equity)
-        max_dd = max(max_dd, (peak - equity) / peak)
         i = exit_idx + 1
 
-    wins = sum(1 for r in trades if r > 0)
+    split = max(1, int(len(trades) * 0.65)) if len(trades) >= 4 else len(trades)
     return {
-        "total_trades": len(trades),
-        "win_rate_pct": round((wins / len(trades)) * 100.0, 2) if trades else 0.0,
-        "total_return_pct": round((equity - 1.0) * 100.0, 2),
-        "max_drawdown_pct": round(max_dd * 100.0, 2),
+        "overall": _summarize_trades(trades),
+        "in_sample": _summarize_trades(trades[:split]),
+        "out_of_sample": _summarize_trades(trades[split:]) if split < len(trades) else _summarize_trades([]),
         "fee_per_side_pct": fee_pct * 100.0,
         "slippage_per_side_pct": slippage_pct * 100.0,
     }
@@ -1167,9 +1265,9 @@ if __name__ == "__main__":
 
     if args.backtest:
         sym = args.backtest.upper()
-        c15 = fetch_klines("Spot", sym, "15m", 500)
-        c1h = fetch_klines("Spot", sym, "1h", 500)
-        c4h = fetch_klines("Spot", sym, "4h", 300)
+        c15 = fetch_klines_paginated("Spot", sym, "15m", 1500)
+        c1h = fetch_klines_paginated("Spot", sym, "1h", 500)
+        c4h = fetch_klines_paginated("Spot", sym, "4h", 300)
         stats = run_backtest(c15, c1h, c4h)
         print(json.dumps(stats, ensure_ascii=False, indent=2))
     elif args.loop:
