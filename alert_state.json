@@ -13,5 +13,30 @@
     "timestamp": 1797040680.4618688,
     "setup_type": "كسر دعم كاذب",
     "price": 0.1271
+  },
+  "Spot:TRXUSDT": {
+    "timestamp": 1797041166.9831624,
+    "setup_type": "ارتداد من الدعم",
+    "price": 0.2688
+  },
+  "Spot:SENTUSDT": {
+    "timestamp": 1797041172.440886,
+    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
+    "price": 0.02548
+  },
+  "Spot:LTCUSDT": {
+    "timestamp": 1797041177.705674,
+    "setup_type": "ارتداد من الدعم",
+    "price": 38.42
+  },
+  "Spot:MUBUSDT": {
+    "timestamp": 1797041182.8360868,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 765.21
+  },
+  "Spot:GIGGLEUSDT": {
+    "timestamp": 1797041187.9479709,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 18.29
   }
 }
