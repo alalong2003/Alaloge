@@ -31,10 +31,10 @@ MAX_CANDIDATES_FOR_GEMINI = int(os.getenv("MAX_CANDIDATES_FOR_GEMINI", "6"))
 COOLDOWN_MINUTES = int(os.getenv("COOLDOWN_MINUTES", "180"))
 SIGNIFICANT_PRICE_CHANGE_PCT = float(os.getenv("SIGNIFICANT_PRICE_CHANGE_PCT", "3.0"))
 
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
-TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 
 STATE_FILE = Path(os.getenv("STATE_FILE", "alert_state.json"))
 CHARTS_DIR = Path(os.getenv("CHARTS_DIR", "charts"))
@@ -1034,8 +1034,11 @@ def send_telegram_alert(
                 timeout=REQUEST_TIMEOUT,
             )
             resp2.raise_for_status()
-    except requests.RequestException:
-        raise RuntimeError("Telegram delivery failed; verify network, bot token, and chat ID") from None
+    except requests.RequestException as exc:
+        detail = ""
+        if getattr(exc, "response", None) is not None:
+            detail = f" (HTTP {exc.response.status_code}: {exc.response.text[:180]})"
+        raise RuntimeError(f"Telegram delivery failed{detail}") from None
     return True
 
 
