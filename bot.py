@@ -401,9 +401,13 @@ def classify_price_action(
     if sup_above and prev_close < sup_above["low"] and last_candle["high"] >= sup_above["low"] - buffer and close < sup_above["low"] and bearish_close:
         return {"classification": "إعادة اختبار الدعم بعد كسره", "bias": "هابط", "level": sup_above["level"], "volume_confirmed": confirmed_vol}
 
-    # 5) اختراق مقاومة حقيقي / كسر دعم حقيقي (إغلاقان + حجم)
+    # 5) اختراق مقاومة حقيقي (من الأسفل للأعلى أو تأكيد إغلاقين + حجم) / كسر دعم حقيقي
+    if res_above and prev_close <= res_above["high"] + buffer and close > res_above["high"] + buffer and bullish_close and confirmed_vol:
+        return {"classification": "اختراق مقاومة حقيقي", "bias": "صاعد", "level": res_above["level"], "volume_confirmed": True}
     if res_below and prev_close > res_below["high"] + buffer and close > res_below["high"] + buffer and confirmed_vol:
         return {"classification": "اختراق مقاومة حقيقي", "bias": "صاعد", "level": res_below["level"], "volume_confirmed": True}
+    if sup_below and prev_close >= sup_below["low"] - buffer and close < sup_below["low"] - buffer and bearish_close and confirmed_vol:
+        return {"classification": "كسر دعم حقيقي", "bias": "هابط", "level": sup_below["level"], "volume_confirmed": True}
     if sup_above and prev_close < sup_above["low"] - buffer and close < sup_above["low"] - buffer and confirmed_vol:
         return {"classification": "كسر دعم حقيقي", "bias": "هابط", "level": sup_above["level"], "volume_confirmed": True}
 
@@ -742,15 +746,26 @@ def _plot_timeframe_panel(ax: Any, tf_data: Dict[str, Any], title: str, risk_pla
         rect = patches.Rectangle((idx - 0.32, body_low), 0.64, body_h, facecolor=color, edgecolor=color, zorder=3)
         ax.add_patch(rect)
 
+    # اختيار أقرب وأقوى 3 مناطق دعم ومقاومة بالنسبة للسعر الحالي
+    cur_p = tf_data["close"]
+    sup_candidates = sorted(
+        [z for z in tf_data["supports"] if z["level"] <= cur_p * 1.03] or tf_data["supports"],
+        key=lambda z: (abs(z["level"] - cur_p), -z["touches"]),
+    )[:3]
+    res_candidates = sorted(
+        [z for z in tf_data["resistances"] if z["level"] >= cur_p * 0.97] or tf_data["resistances"],
+        key=lambda z: (abs(z["level"] - cur_p), -z["touches"]),
+    )[:3]
+
     # مناطق الدعم (أخضر) والمقاومة (أحمر) مع كتابة السعر وعدد الاختبارات
-    for z in tf_data["supports"][-3:]:
+    for z in sorted(sup_candidates, key=lambda x: x["level"]):
         alpha = 0.28 if z["confirmed_repeated"] else 0.14
         lw = 1.6 if z["confirmed_repeated"] else 0.9
         ax.axhspan(z["low"], z["high"], color="#22c55e", alpha=alpha, zorder=1)
         ax.axhline(z["level"], color="#4ade80", linestyle="-", linewidth=lw, alpha=0.85)
         ax.text(n + 0.5, z["level"], f"S {z['level']:.6g} ({z['touches']}x)", color="#86efac", fontsize=7.5, va="center")
 
-    for z in tf_data["resistances"][:3]:
+    for z in sorted(res_candidates, key=lambda x: x["level"]):
         alpha = 0.28 if z["confirmed_repeated"] else 0.14
         lw = 1.6 if z["confirmed_repeated"] else 0.9
         ax.axhspan(z["low"], z["high"], color="#ef4444", alpha=alpha, zorder=1)
@@ -979,13 +994,6 @@ def run_scan_once() -> None:
         state_key = f"{market}:{symbol}"
         try:
             depth_info = check_spread_and_depth(market, symbol)
-            if not depth_info and market == "Alpha" and item.get("liquidity_usd", 0.0) >= 50000:
-                depth_info = {
-                    "spread_pct": 0.15,
-                    "bid_depth_1pct_usd": round(item["liquidity_usd"] / 2.0, 2),
-                    "ask_depth_1pct_usd": round(item["liquidity_usd"] / 2.0, 2),
-                    "bid_ask_ratio": 1.0,
-                }
             if not depth_info:
                 continue
 
@@ -1106,14 +1114,22 @@ def run_backtest(
             i += 1
             continue
 
-        # الدخول في افتتاح الشمعة التالية مع انزلاق ورسوم
+        # الدخول في افتتاح الشمعة التالية مع انزلاق ورسوم، وتجاهل الصفقة إذا أحدث الافتتاح فجوة تلغي الوقف أو الهدف
         entry_price = candles_15m[i + 1]["open"] * (1.0 + slippage_pct)
         stop = plan["stop_loss"]
         target = plan["targets"][1]  # T2
-        exit_price = candles_15m[min(i + 20, len(candles_15m) - 1)]["close"]
-        exit_idx = min(i + 20, len(candles_15m) - 1)
+        if entry_price <= stop or entry_price >= plan["targets"][0]:
+            i += 1
+            continue
+        if (target - entry_price) / (entry_price - stop) < MIN_RR_RATIO:
+            i += 1
+            continue
 
-        for j in range(i + 1, min(i + 40, len(candles_15m))):
+        window_end = min(i + 41, len(candles_15m))
+        exit_idx = window_end - 1
+        exit_price = candles_15m[exit_idx]["close"] * (1.0 - slippage_pct)
+
+        for j in range(i + 1, window_end):
             bar = candles_15m[j]
             if bar["low"] <= stop:
                 exit_price = stop * (1.0 - slippage_pct)
