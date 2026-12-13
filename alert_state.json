@@ -10,9 +10,9 @@
     "price": 146.8
   },
   "Spot:ALLOUSDT": {
-    "timestamp": 1797131100.032814,
+    "timestamp": 1797184115.0578556,
     "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
-    "price": 0.1403
+    "price": 0.1399
   },
   "Spot:TRXUSDT": {
     "timestamp": 1797041166.9831624,
@@ -85,8 +85,28 @@
     "price": 60.1
   },
   "Spot:UNIUSDT": {
-    "timestamp": 1797131125.3240957,
+    "timestamp": 1797184094.5342004,
+    "setup_type": "كسر دعم كاذب",
+    "price": 3.967
+  },
+  "Alpha:ALPHA_604USDT": {
+    "timestamp": 1797184099.611221,
+    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
+    "price": 0.03715027371051527
+  },
+  "Spot:SOLUSDT": {
+    "timestamp": 1797184104.7491968,
+    "setup_type": "ارتداد من الدعم",
+    "price": 57.66
+  },
+  "Spot:LINKUSDT": {
+    "timestamp": 1797184109.8235514,
+    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
+    "price": 7.238
+  },
+  "Spot:ASTERUSDT": {
+    "timestamp": 1797184120.4099054,
     "setup_type": "اختراق مقاومة حقيقي",
-    "price": 3.923
+    "price": 0.397
   }
 }
