@@ -10,9 +10,9 @@
     "price": 146.8
   },
   "Spot:ALLOUSDT": {
-    "timestamp": 1797040680.4618688,
-    "setup_type": "كسر دعم كاذب",
-    "price": 0.1271
+    "timestamp": 1797131100.032814,
+    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
+    "price": 0.1403
   },
   "Spot:TRXUSDT": {
     "timestamp": 1797041166.9831624,
@@ -63,5 +63,30 @@
     "timestamp": 1797074248.0422175,
     "setup_type": "ارتداد من الدعم",
     "price": 5.834
+  },
+  "Alpha:ALPHA_381USDT": {
+    "timestamp": 1797131089.3162286,
+    "setup_type": "اختراق خط الاتجاه الهابط",
+    "price": 1.1001523017492865
+  },
+  "Spot:EDENUSDT": {
+    "timestamp": 1797131094.717338,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 0.0905
+  },
+  "Spot:KAVAUSDT": {
+    "timestamp": 1797131114.7397616,
+    "setup_type": "كسر دعم كاذب",
+    "price": 0.02276
+  },
+  "Spot:HYPEUSDT": {
+    "timestamp": 1797131120.0034516,
+    "setup_type": "ارتداد من الدعم",
+    "price": 60.1
+  },
+  "Spot:UNIUSDT": {
+    "timestamp": 1797131125.3240957,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 3.923
   }
 }
