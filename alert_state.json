@@ -25,9 +25,9 @@
     "price": 0.02548
   },
   "Spot:LTCUSDT": {
-    "timestamp": 1797041177.705674,
-    "setup_type": "ارتداد من الدعم",
-    "price": 38.42
+    "timestamp": 1797307341.2830844,
+    "setup_type": "كسر دعم كاذب",
+    "price": 39.57
   },
   "Spot:MUBUSDT": {
     "timestamp": 1797041182.8360868,
@@ -90,9 +90,9 @@
     "price": 3.967
   },
   "Alpha:ALPHA_604USDT": {
-    "timestamp": 1797184099.611221,
-    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
-    "price": 0.03715027371051527
+    "timestamp": 1797307335.9884117,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 0.041001496862819266
   },
   "Spot:SOLUSDT": {
     "timestamp": 1797184104.7491968,
