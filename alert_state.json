@@ -113,5 +113,25 @@
     "timestamp": 1797233485.6955514,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.007424
+  },
+  "Alpha:ALPHA_837USDT": {
+    "timestamp": 1797380188.3066084,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 0.04853002316775452
+  },
+  "Spot:ANTBUSDT": {
+    "timestamp": 1797380217.273016,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 130.41
+  },
+  "Spot:ALGOUSDT": {
+    "timestamp": 1797380222.605212,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 0.0992
+  },
+  "Spot:SOXSBUSDT": {
+    "timestamp": 1797380231.775512,
+    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
+    "price": 55.94
   }
 }
