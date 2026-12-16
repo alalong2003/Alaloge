@@ -1,4 +1,5 @@
 import os
+import csv
 import json
 import math
 import time
@@ -44,6 +45,27 @@ TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 STATE_FILE = Path(os.getenv("STATE_FILE", "alert_state.json"))
 CHARTS_DIR = Path(os.getenv("CHARTS_DIR", "charts"))
 REQUEST_TIMEOUT = 15
+
+# صيد القاع
+BOTTOM_ENABLED = os.getenv("BOTTOM_ENABLED", "1") == "1"
+MIN_BOTTOM_SCORE = int(os.getenv("MIN_BOTTOM_SCORE", "65"))
+BTC_CRASH_PCT = float(os.getenv("BTC_CRASH_PCT", "2.5"))  # هبوط BTC خلال 4 ساعات يوقف صيد القاع
+# وضع الذكاء الاصطناعي:
+#   required : لا تُرسل أي إشارة إلا بموافقة صريحة (buy) من Gemini
+#   advisory : يلغي فقط عند avoid، وعند تعطله تُرسل الإشارة مع تنبيه أنها غير مراجعة
+#   off      : بدون Gemini
+AI_MODE = os.getenv("AI_MODE", "advisory").strip().lower()
+if AI_MODE not in ("required", "advisory", "off"):
+    raise SystemExit(f"AI_MODE غير صحيح: {AI_MODE!r} (required / advisory / off)")
+INTERVAL_MS = {"15m": 15 * 60_000, "1h": 60 * 60_000, "4h": 4 * 60 * 60_000, "1d": 24 * 60 * 60_000}
+# إدارة رأس المال
+ACCOUNT_SIZE = float(os.getenv("ACCOUNT_SIZE", "1000"))
+RISK_PER_TRADE_PCT = float(os.getenv("RISK_PER_TRADE_PCT", "1.0"))
+MAX_OPEN_TRADES = int(os.getenv("MAX_OPEN_TRADES", "5"))
+MAX_DAILY_LOSSES = int(os.getenv("MAX_DAILY_LOSSES", "3"))
+JOURNAL_FILE = Path(os.getenv("JOURNAL_FILE", "signals.json"))
+CONFIRM_BARS = 120  # نفس العدد في الفحص الحي والاختبار
+BOTTOM_SETUP = "صيد قاع (ارتداد مؤكد)"
 
 EXCLUDED_BASES = {
     "USDC", "FDUSD", "TUSD", "BUSD", "DAI", "USDP", "EUR", "GBP", "TRY", "BRL",
@@ -255,7 +277,7 @@ def fetch_klines(market: str, symbol: str, interval: str, limit: int = 240) -> L
             "volume": vol,
             "quote_volume": qvol,
         })
-    interval_ms = {"1h": 60 * 60_000, "4h": 4 * 60 * 60_000}.get(interval)
+    interval_ms = INTERVAL_MS.get(interval)
     if interval_ms is None:
         raise ValueError(f"Unsupported interval: {interval}")
     now_ms = int(time.time() * 1000)
@@ -265,7 +287,7 @@ def fetch_klines(market: str, symbol: str, interval: str, limit: int = 240) -> L
 def fetch_klines_paginated(market: str, symbol: str, interval: str, total_limit: int = 1000) -> List[Dict[str, float]]:
     if market != "Spot" or total_limit <= 1000:
         return fetch_klines(market, symbol, interval, min(total_limit, 1000))
-    interval_ms = {"1h": 60 * 60_000, "4h": 4 * 60 * 60_000}[interval]
+    interval_ms = INTERVAL_MS[interval]
     now_ms = int(time.time() * 1000)
     all_candles: List[Dict[str, float]] = []
     end_time: Optional[int] = None
@@ -753,7 +775,277 @@ def score_setup(
     }
 
 
-def build_risk_plan_with_resistances(tf4h: Dict[str, Any], tf1h: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+def detect_bottom(
+    tf4h: Dict[str, Any], tf1h: Dict[str, Any], depth_info: Optional[Dict[str, float]]
+) -> Optional[Dict[str, Any]]:
+    """مسار مستقل لصيد القاع: تشبع بيعي أولاً، ثم تأكيد انعكاس (لا نمسك السكين الساقطة)."""
+    candles = tf1h["candles"]
+    if len(candles) < 60:
+        return None
+    closes = [c["close"] for c in candles]
+    lows = [c["low"] for c in candles]
+    rsi = compute_rsi_series(closes, 14)
+    atr = tf1h["atr14"]
+    last, prev = candles[-1], candles[-2]
+    if atr <= 0:
+        return None
+
+    # قاع آخر 12 شمعة
+    low_idx = min(range(len(candles) - 12, len(candles)), key=lambda i: lows[i])
+    recent_low = lows[low_idx]
+
+    # الشرط 1: كان هناك بيع مبالغ فيه
+    peak_48 = max(c["high"] for c in candles[-48:])
+    oversold = min(rsi[-12:]) <= 32
+    stretched = (peak_48 - recent_low) >= 5.0 * atr
+    if not (oversold and stretched):
+        return None
+
+    # الشرط 2: تأكيد. القاع ليس الشمعة الحالية، وإغلاق أخضر فوق EMA9 أو فوق قمة الشمعة السابقة
+    if low_idx == len(candles) - 1:
+        return None
+    if not (last["close"] > last["open"] and (last["close"] > prev["high"] or last["close"] > tf1h["ema9"])):
+        return None
+    # لا ندخل متأخرين
+    if last["close"] - recent_low > 3.0 * atr:
+        return None
+    # كسر دعم حقيقي على 1h يلغي الإشارة
+    if tf1h["price_action"]["classification"] == "كسر دعم حقيقي":
+        return None
+
+    prior_lows = [(i, v) for i, v in tf1h["swing_lows"] if i <= low_idx - 6]
+    divergence = sweep = False
+    if prior_lows:
+        i0, v0 = prior_lows[-1]
+        divergence = recent_low < v0 and rsi[low_idx] > rsi[i0] + 3
+        sweep = recent_low < v0 and last["close"] > v0
+
+    vols = [c["quote_volume"] for c in candles]
+    base_vol = sum(vols[low_idx - 20:low_idx]) / 20.0
+    capitulation = base_vol > 0 and max(vols[max(0, low_idx - 1):low_idx + 2]) >= 2.0 * base_vol
+
+    rng = max(last["high"] - last["low"], 1e-12)
+    hammer_or_engulf = any(
+        (min(c["open"], c["close"]) - c["low"]) / max(c["high"] - c["low"], 1e-12) >= 0.5
+        for c in candles[low_idx:low_idx + 2]
+    ) or (prev["close"] < prev["open"] and last["close"] > prev["open"])
+
+    near_4h_support = any(
+        abs(recent_low - z["level"]) <= tf4h["atr14"] for z in tf4h["supports"]
+    )
+
+    checks: List[Tuple[str, int, bool]] = [
+        ("دايفرجنس إيجابي على RSI", 22, divergence),
+        ("سحب سيولة تحت القاع السابق ثم استرداده", 18, sweep),
+        ("حجم استسلام عند القاع", 14, capitulation),
+        ("دعم 4h قريب من القاع", 14, near_4h_support),
+        ("شمعة انعكاسية", 10, hammer_or_engulf),
+        ("RSI يتعافى", 8, rsi[-1] > min(rsi[-12:]) + 8),
+        ("زخم MACD يتحسن", 8, tf1h["macd_hist"] > tf1h["macd_hist_prev"]),
+        ("إغلاق قوي قرب قمة الشمعة", 6, (last["close"] - last["low"]) / rng >= 0.65),
+    ]
+    if depth_info is not None:
+        checks.append(("طلبات الشراء أقوى في دفتر الأوامر", 6, depth_info["bid_ask_ratio"] >= 1.15))
+
+    matched = [(n, pts) for n, pts, ok in checks if ok]
+    # النقاط: 40 أساس (تشبع + تأكيد) والباقي من العوامل
+    ratio = sum(p for _, p in matched) / sum(p for _, p, _ in checks)
+    score = int(round(40 + 60 * ratio))
+    if score < MIN_BOTTOM_SCORE or not (divergence or sweep or capitulation):
+        return None
+
+    return {
+        "score": score,
+        "quality_label": "قوي" if score >= 85 else "جيد" if score >= 75 else "متوسط",
+        "matched_factors_count": len(matched),
+        "total_factors_count": len(checks),
+        "top_factors": [n for n, _ in sorted(matched, key=lambda x: x[1], reverse=True)[:6]],
+        "setup_type": BOTTOM_SETUP,
+        "stop_ref": recent_low - 0.25 * atr,
+    }
+
+
+# =========================
+# استراتيجيتان مستقلتان + تأكيد متعدد الأطر
+# =========================
+def confirm_trend(c15: List[Dict[str, float]], c1d: List[Dict[str, float]]) -> bool:
+    """تتبع الاتجاه: اليومي ليس هابطاً، و15 دقيقة تؤكد الدخول الآن."""
+    if len(c15) < 50 or len(c1d) < 50:
+        return False
+    d = [c["close"] for c in c1d]
+    m = [c["close"] for c in c15]
+    daily_ok = d[-1] > ema_series(d, 50)[-1] or ema_series(d, 20)[-1] > ema_series(d, 50)[-1]
+    entry_ok = m[-1] > ema_series(m, 20)[-1] and compute_rsi(m) >= 50 and c15[-1]["close"] > c15[-1]["open"]
+    return daily_ok and entry_ok
+
+
+def confirm_bottom(c15: List[Dict[str, float]], c1d: List[Dict[str, float]], tf4h: Dict[str, Any]) -> bool:
+    """صيد القاع: قاع أعلى على 15 دقيقة، توقف ضغط 4h، واليومي ليس في انهيار."""
+    if len(c15) < 50 or len(c1d) < 15:
+        return False
+    m = [c["close"] for c in c15]
+    higher_low = min(c["low"] for c in c15[-8:]) > min(c["low"] for c in c15[-32:-8])
+    reclaim = m[-1] > ema_series(m, 20)[-1]
+    h4_stabilizing = tf4h["rsi14"] >= tf4h["rsi_prev"] or tf4h["macd_hist"] >= tf4h["macd_hist_prev"]
+    not_crashing = c1d[-1]["close"] >= c1d[-4]["close"] * 0.75  # لم يخسر أكثر من 25% في 3 أيام
+    return higher_low and reclaim and h4_stabilizing and not_crashing
+
+
+def market_filter(strategy: str, btc_1h: List[Dict[str, float]], coin_1h: List[Dict[str, float]]) -> bool:
+    """القاع: ممنوع أثناء انهيار BTC. الاتجاه: BTC فوق متوسطه والعملة أقوى منه خلال 24 ساعة."""
+    if strategy == "bottom":
+        return btc_change_ok(btc_1h)
+    if len(btc_1h) < 200 or len(coin_1h) < 25:
+        return False
+    b = [c["close"] for c in btc_1h]
+    return b[-1] > ema_series(b, 200)[-1] and coin_1h[-1]["close"] / coin_1h[-25]["close"] >= b[-1] / b[-25]
+
+
+# =========================
+# حجم الصفقة + سجل التوصيات الحقيقي
+# =========================
+def position_size(risk_pct: float) -> float:
+    """حجم يجعل خسارة الوقف = RISK_PER_TRADE_PCT من رأس المال (مع الرسوم والانزلاق)."""
+    return round(min(ACCOUNT_SIZE, ACCOUNT_SIZE * RISK_PER_TRADE_PCT / (risk_pct + 0.3)), 2)
+
+
+def load_journal() -> List[Dict[str, Any]]:
+    if not JOURNAL_FILE.exists():
+        return []
+    # ملف تالف = خطأ صريح، حتى لا يُستبدل السجل أو تتعطل حدود الحماية بصمت
+    return json.loads(JOURNAL_FILE.read_text(encoding="utf-8"))
+
+
+def save_journal(journal: List[Dict[str, Any]]) -> None:
+    JOURNAL_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = JOURNAL_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(journal, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(JOURNAL_FILE)
+
+
+def journal_add(journal: List[Dict[str, Any]], cand: Dict[str, Any], sent: bool, note: str) -> None:
+    if any(t["key"] == cand["state_key"] and t["status"] == "open" for t in journal):
+        return
+    plan = cand["risk_plan"]
+    journal.append({
+        "key": cand["state_key"], "market": cand["market"], "symbol": cand["symbol"],
+        "strategy": cand["score_info"]["strategy"], "sent": sent, "ai": note.split("\n")[0],
+        "time_ms": int(time.time() * 1000), "entry": cand["price"] * 1.0005,
+        "stop": plan["stop_loss"], "targets": plan["targets"], "status": "open",
+    })
+
+
+def resolve_trade(trade: Dict[str, Any], bars: List[Dict[str, float]], now_ms: int) -> None:
+    """نفس قواعد الاختبار التاريخي: الوقف أولاً، بيع أجزاء متساوية، تعادل بعد الهدف الأول، خروج بعد 30 ساعة."""
+    fee, slip = 0.001, 0.0005
+    entry, stop, targets = trade["entry"], trade["stop"], trade["targets"]
+    deadline = trade["time_ms"] + 30 * INTERVAL_MS["1h"]
+    bars = [b for b in bars if b["open_time"] >= trade["time_ms"]]
+    # فجوة في البيانات (البوت متوقف طويلاً): لا نخمّن النتيجة
+    if bars and bars[0]["open_time"] - trade["time_ms"] > 2 * INTERVAL_MS["15m"]:
+        trade["status"] = "unknown"
+        return
+    remaining, gross, nxt = 1.0, 0.0, 0
+    done = False
+    for bar in bars:
+        if bar["open_time"] >= deadline:
+            break
+        if bar["low"] <= stop:
+            gross += remaining * (min(stop, bar["open"]) * (1 - slip) / entry - 1)
+            remaining, done = 0.0, True
+            break
+        while nxt < len(targets) and remaining > 1e-9 and bar["high"] >= targets[nxt]:
+            w = remaining if nxt == len(targets) - 1 else min(1.0 / len(targets), remaining)
+            gross += w * (max(targets[nxt], bar["open"]) * (1 - slip) / entry - 1)
+            remaining -= w
+            if nxt == 0:
+                stop = max(stop, entry * (1 + 2 * fee))
+            nxt += 1
+        if remaining <= 1e-9:
+            done = True
+            break
+    if not done:
+        inside = [b for b in bars if b["open_time"] < deadline]
+        if now_ms < deadline or not inside:
+            if now_ms > deadline + 10 * INTERVAL_MS["1d"]:
+                trade["status"] = "unknown"
+            return
+        gross += remaining * (inside[-1]["close"] * (1 - slip) / entry - 1)
+    trade.update(status="closed", net_return=gross - 2 * fee, closed_ms=now_ms)
+
+
+def update_journal(journal: List[Dict[str, Any]]) -> None:
+    for t in journal:
+        if t["status"] != "open":
+            continue
+        try:
+            resolve_trade(t, fetch_klines(t["market"], t["symbol"], "15m", 1000), int(time.time() * 1000))
+        except Exception as exc:
+            print(f"Tracking failed {t['key']}: {exc}")
+
+
+def risk_brake(journal: List[Dict[str, Any]]) -> Optional[str]:
+    now = int(time.time() * 1000)
+    sent = [t for t in journal if t["sent"]]
+    if sum(t["status"] == "open" for t in sent) >= MAX_OPEN_TRADES:
+        return "بلغت الحد الأقصى للصفقات المفتوحة"
+    losses = sum(t["status"] == "closed" and t["net_return"] <= 0 and now - t["closed_ms"] < INTERVAL_MS["1d"] for t in sent)
+    if losses >= MAX_DAILY_LOSSES:
+        return f"{losses} خسائر خلال 24 ساعة: إيقاف مؤقت"
+    return None
+
+
+def live_report() -> None:
+    journal = load_journal()
+    update_journal(journal)
+    save_journal(journal)
+    groups: Dict[str, List[float]] = {}
+    for t in journal:
+        if t["status"] != "closed":
+            continue
+        kind = "مرسلة" if t["sent"] else "مرفوضة من AI"
+        groups.setdefault(f"{t['strategy']} | {kind}", []).append(t["net_return"])
+    if not groups:
+        print("لا توجد صفقات مغلقة بعد.")
+    for name, rets in groups.items():
+        wins = sum(r > 0 for r in rets)
+        print(f"{name}: صفقات {len(rets)} | نجاح {100 * wins / len(rets):.1f}% | متوسط صافي {100 * sum(rets) / len(rets):+.2f}%")
+
+
+def evaluate_strategy(
+    strategy: str, tf4h: Dict[str, Any], tf1h: Dict[str, Any], depth_info: Optional[Dict[str, float]],
+    load_confirm: Callable[[], Tuple[List[Dict[str, float]], List[Dict[str, float]]]],
+) -> Optional[Tuple[Dict[str, Any], Dict[str, Any]]]:
+    """استراتيجية واحدة فقط. تُستخدم كما هي في الفحص الحي والاختبار التاريخي.
+    load_confirm تُستدعى فقط بعد تحقق الإعداد الأساسي (لتوفير الطلبات)."""
+    if strategy == "trend":
+        info = score_setup(tf4h, tf1h, depth_info)
+        plan = build_risk_plan_with_resistances(tf4h, tf1h) if info else None
+    elif strategy == "bottom":
+        info = detect_bottom(tf4h, tf1h, depth_info) if BOTTOM_ENABLED else None
+        plan = build_risk_plan_with_resistances(tf4h, tf1h, info["stop_ref"]) if info else None
+    else:
+        raise ValueError(f"Unknown strategy: {strategy}")
+    if not info or not plan:
+        return None
+    c15, c1d = load_confirm()
+    ok = confirm_trend(c15, c1d) if strategy == "trend" else confirm_bottom(c15, c1d, tf4h)
+    if not ok:
+        return None
+    info["strategy"] = strategy
+    info["top_factors"] = ["تأكيد 15m و1d"] + info["top_factors"][:5]
+    return info, plan
+
+
+def btc_change_ok(btc_1h: List[Dict[str, float]]) -> bool:
+    if len(btc_1h) < 5:
+        return False
+    return (btc_1h[-1]["close"] / btc_1h[-5]["close"] - 1.0) * 100.0 > -BTC_CRASH_PCT
+
+
+def build_risk_plan_with_resistances(
+    tf4h: Dict[str, Any], tf1h: Dict[str, Any], stop_override: Optional[float] = None
+) -> Optional[Dict[str, Any]]:
     """Build an illustrative long plan; reject invalid or excessively wide risk."""
     entry = float(tf1h["close"])
     atr = float(tf1h["atr14"])
@@ -764,6 +1056,9 @@ def build_risk_plan_with_resistances(tf4h: Dict[str, Any], tf1h: Dict[str, Any])
     support = tf1h.get("nearest_support")
     if support and support.get("low", entry) < entry and (entry - support["low"]) <= 3.0 * atr:
         stop = min(stop, float(support["low"]) - 0.25 * atr)
+    if stop_override is not None:
+        # وقف صيد القاع: تحت القاع نفسه
+        stop = min(float(stop_override), entry * (1.0 - 0.008))
     if stop <= 0 or stop >= entry:
         return None
     risk = entry - stop
@@ -832,6 +1127,7 @@ _CHART_TREND_EN = {
 }
 
 _CHART_SETUP_EN = {
+    "صيد قاع (ارتداد مؤكد)": "Bottom Reversal",
     "اختراق مقاومة حقيقي": "Confirmed Res Breakout",
     "اختراق مقاومة كاذب": "Fake Res Breakout",
     "كسر دعم حقيقي": "Confirmed Sup Breakdown",
@@ -973,21 +1269,32 @@ def analyze_with_gemini(candidate_payload: Dict[str, Any], chart_path: Optional[
     if not GEMINI_API_KEY:
         return None
     system_prompt = (
-        "أنت مساعد تحليل فني. اقرأ صورة 1h و4h والبيانات المرفقة، ولخّص السياق والمخاطر بإيجاز في سطرين. "
-        "لا تغيّر قرار الإشارة، ولا تعتبر درجة التوافق احتمال ربح، ولا تخترع أسعار دخول أو وقف أو أهداف. "
-        "أعد JSON فقط بالشكل: {\"summary_ar\": \"قراءة مختصرة للشارت والمخاطر في سطرين\"}.\n"
+        "أنت محلل فني متشكك، مهمتك البحث عن أسباب فشل إشارة الشراء قبل قبولها. "
+        "حلل الشموع الرقمية والمؤشرات وصورة الشارت (4h و1h): بنية السوق، الزخم، الأحجام، "
+        "المقاومات القريبة، واحتمال أن يكون الارتداد مؤقتاً (سكين ساقطة). "
+        "اختر verdict: buy إذا كانت الأدلة متماسكة، wait إذا ينقصها تأكيد، avoid إذا يوجد خطر واضح. "
+        "لا تخترع أسعاراً ولا تعد confidence احتمال ربح مضموناً. أعد JSON فقط: "
+        "{\"verdict\": \"buy|wait|avoid\", \"confidence\": 0-100, \"summary_ar\": \"السبب في سطرين مع أهم خطر\"}\n"
     )
+
+    def _last_candles(tf: Dict[str, Any], n: int) -> List[List[float]]:
+        return [[c["open"], c["high"], c["low"], c["close"], round(c["quote_volume"])] for c in tf["candles"][-n:]]
+
+    frames = candidate_payload["timeframes"]
     compact_payload = {
         "symbol": candidate_payload["display_name"],
         "market": candidate_payload["market"],
-        "score": candidate_payload["score_info"]["score"],
-        "quality_label": candidate_payload["score_info"]["quality_label"],
-        "matched_factors": f"{candidate_payload['score_info']['matched_factors_count']}/{candidate_payload['score_info']['total_factors_count']}",
-        "top_factors": candidate_payload["score_info"].get("top_factors", []),
         "setup_type": candidate_payload["score_info"]["setup_type"],
+        "technical_score": candidate_payload["score_info"]["score"],
+        "top_factors": candidate_payload["score_info"].get("top_factors", []),
         "risk_plan": candidate_payload["risk_plan"],
-        "trends": {k: candidate_payload["timeframes"][k]["trend"] for k in ("4h", "1h")},
-        "price_actions": {k: candidate_payload["timeframes"][k]["price_action"]["classification"] for k in ("4h", "1h")},
+        "liquidity": candidate_payload["liquidity"],
+        "btc_24h_pct": candidate_payload.get("btc_24h_pct"),
+        "indicators": {
+            k: {x: frames[k][x] for x in ("trend", "rsi14", "macd_hist", "macd_hist_prev", "ema20", "ema50", "atr14", "volume_ratio_vs_avg20")}
+            for k in ("4h", "1h")
+        },
+        "candles_ohlcv": {"4h": _last_candles(frames["4h"], 30), "1h": _last_candles(frames["1h"], 48)},
     }
     parts: List[Dict[str, Any]] = [{"text": f"{system_prompt}\n{json.dumps(compact_payload, ensure_ascii=False)}"}]
     if chart_path and chart_path.exists():
@@ -1017,6 +1324,12 @@ def analyze_with_gemini(candidate_payload: Dict[str, Any], chart_path: Optional[
             if not isinstance(parsed, dict) or not isinstance(parsed.get("summary_ar"), str):
                 raise ValueError("Gemini returned an unexpected JSON shape")
             parsed["summary_ar"] = parsed["summary_ar"].strip()[:400]
+            if parsed.get("verdict") not in ("buy", "wait", "avoid"):
+                raise ValueError("Gemini returned no valid verdict")
+            try:
+                parsed["confidence"] = max(0, min(100, int(parsed.get("confidence", 0))))
+            except (TypeError, ValueError, OverflowError):
+                parsed["confidence"] = 0
             return parsed
         except Exception as exc:
             last_err = exc
@@ -1070,7 +1383,7 @@ def send_telegram_alert(
     )
     top_strats = "\n".join(f"  • {html.escape(s)}" for s in score_info.get("top_factors", []))
     full_msg = "\n".join([
-        f"<b>إشارة شراء فنية (4h/1h): {html.escape(display_name)} ({html.escape(market)})</b>",
+        f"<b>إشارة شراء ({"صيد قاع" if score_info.get("strategy") == "bottom" else "اتجاه"}) 15m/1h/4h/1d: {html.escape(display_name)} ({html.escape(market)})</b>",
         f"<b>قوة التوافق الفني:</b> {score_info['score']}/100 ({score_info['quality_label']}) — ليست نسبة نجاح أو ضمان ربح",
         f"<b>العوامل الفنية المتحققة:</b> {score_info['matched_factors_count']}/{score_info['total_factors_count']}",
         f"<b>أبرز العوامل:</b>\n{top_strats}",
@@ -1080,9 +1393,10 @@ def send_telegram_alert(
         f"<b>المستويات 1h:</b> {_format_tf_sr(tf1h)}",
         f"<b>منطقة الدخول:</b> {risk_plan['entry_low']} - {risk_plan['entry_high']}",
         f"<b>وقف الخسارة:</b> {risk_plan['stop_loss']}",
+        f"<b>حجم الصفقة المقترح:</b> ${position_size(risk_plan['risk_pct']):,.0f} (مخاطرة {RISK_PER_TRADE_PCT}%)",
         f"<b>الأهداف:</b>\n{targets_lines}",
         f"<b>السيولة:</b> ${liquidity['volume_24h_usd']:,.0f} | سبريد {liquidity['spread_pct']}%",
-        f"<b>قراءة الشارت (Gemini):</b> {html.escape(summary_ar)}",
+        f"<b>تحليل الذكاء الاصطناعي:</b> {html.escape(summary_ar)}",
     ])
 
     try:
@@ -1132,8 +1446,31 @@ def send_telegram_alert(
 # =========================
 # 6. التشغيل الدوري والـ Backtesting (4h و 1h فقط)
 # =========================
+def review_signal(cand: Dict[str, Any], chart_path: Path, index: int) -> Tuple[bool, str, bool]:
+    """يعيد (هل تُرسل، النص، هل يُسجل الرفض). في وضع required كل ما ليس buy صريحاً يُمنع."""
+    required = AI_MODE == "required"
+    unreviewed = "⚠️ إشارة فنية لم يراجعها الذكاء الاصطناعي."
+    if AI_MODE == "off":
+        return True, unreviewed, False
+    result: Optional[Dict[str, Any]] = None
+    reason = "لا يوجد مفتاح Gemini أو تجاوز حد المراجعة"
+    if GEMINI_API_KEY and index < max(0, MAX_CANDIDATES_FOR_GEMINI):
+        try:
+            result = analyze_with_gemini(cand, chart_path=chart_path)
+        except Exception as exc:
+            reason = f"تعطل Gemini: {type(exc).__name__}"
+            print(f"Gemini unavailable for {cand['display_name']}: {exc}")
+    verdict = result.get("verdict") if isinstance(result, dict) else None
+    if verdict not in ("buy", "wait", "avoid"):
+        return (False, reason, False) if required else (True, f"{unreviewed} ({reason})", False)
+    label = {"buy": "✅ شراء", "wait": "⏳ انتظار", "avoid": "⛔ تجنب"}[verdict]
+    text = f"{label} (ثقة {result.get('confidence', 0)}/100)\n{result.get('summary_ar', '')}"
+    passed = verdict == "buy" if required else verdict != "avoid"
+    return passed, text, verdict == "avoid"
+
+
 def run_scan_once() -> None:
-    print(f"[{datetime.now(timezone.utc).isoformat()}] Scanning Spot + Alpha (4h/1h technical-confluence signals)...")
+    print(f"[{datetime.now(timezone.utc).isoformat()}] Scanning Spot + Alpha (15m/1h/4h/1d) | AI_MODE={AI_MODE}")
     state = load_state()
 
     spot_symbols = fetch_spot_usdt_symbols()
@@ -1142,43 +1479,66 @@ def run_scan_once() -> None:
 
     combined = spot_symbols[:70] + alpha_symbols[:40]
     scored_candidates = []
+    journal = load_journal()
+    update_journal(journal)
+    save_journal(journal)
+    brake = risk_brake(journal)
+    if brake:
+        print(brake)
+        return
+    try:
+        btc_1h = fetch_klines("Spot", f"BTC{QUOTE_ASSET}", "1h", 240)
+    except Exception as exc:
+        print(f"BTC data unavailable, no signals this scan: {exc}")
+        return
 
     for item in combined:
         market = item["market"]
         symbol = item["symbol"]
-        state_key = f"{market}:{symbol}"
         try:
             depth_info = check_spread_and_depth(market, symbol)
             if not depth_info:
                 continue
-
             tf4h = analyze_timeframe(fetch_klines(market, symbol, "4h", 240), "4h")
             tf1h = analyze_timeframe(fetch_klines(market, symbol, "1h", 240), "1h")
-
-            score_info = score_setup(tf4h, tf1h, depth_info)
-            if not score_info:
-                continue
-
-            risk_plan = build_risk_plan_with_resistances(tf4h, tf1h)
-            if not risk_plan:
-                continue
-
-            if should_suppress_alert(state, state_key, score_info["setup_type"], item["price"]):
-                continue
-
-            scored_candidates.append({
-                "market": market,
-                "symbol": symbol,
-                "display_name": item["display_name"],
-                "state_key": state_key,
-                "price": item["price"],
-                "score_info": score_info,
-                "risk_plan": risk_plan,
-                "liquidity": {"volume_24h_usd": round(item["volume_24h_usd"], 2), **depth_info},
-                "timeframes": {"4h": tf4h, "1h": tf1h},
-            })
         except Exception as e:
-            print(f"Skip {state_key}: {e}")
+            print(f"Skip {market}:{symbol}: {e}")
+            continue
+
+        cache: List[Any] = []
+
+        def load_confirm() -> Tuple[List[Dict[str, float]], List[Dict[str, float]]]:
+            if not cache:
+                cache.append((
+                    fetch_klines(market, symbol, "15m", CONFIRM_BARS + 1)[-CONFIRM_BARS:],
+                    fetch_klines(market, symbol, "1d", CONFIRM_BARS + 1)[-CONFIRM_BARS:],
+                ))
+            return cache[0]
+
+        for strategy in ("trend", "bottom"):
+            if not market_filter(strategy, btc_1h, tf1h.get("candles", [])):
+                continue
+            state_key = f"{market}:{symbol}:{strategy}"
+            try:
+                signal = evaluate_strategy(strategy, tf4h, tf1h, depth_info, load_confirm)
+                if not signal:
+                    continue
+                score_info, risk_plan = signal
+                if should_suppress_alert(state, state_key, score_info["setup_type"], item["price"]):
+                    continue
+                scored_candidates.append({
+                    "market": market,
+                    "symbol": symbol,
+                    "display_name": item["display_name"],
+                    "state_key": state_key,
+                    "price": item["price"],
+                    "score_info": score_info,
+                    "risk_plan": risk_plan,
+                    "liquidity": {"volume_24h_usd": round(item["volume_24h_usd"], 2), **depth_info},
+                    "timeframes": {"4h": tf4h, "1h": tf1h},
+                })
+            except Exception as e:
+                print(f"Skip {state_key}: {e}")
 
     scored_candidates.sort(key=lambda c: c["score_info"]["score"], reverse=True)
     top_candidates = scored_candidates[:max(0, MAX_ALERTS_PER_SCAN)]
@@ -1194,14 +1554,22 @@ def run_scan_once() -> None:
                 cand["timeframes"]["1h"],
                 cand["risk_plan"],
             )
-            gemini_res = {}
-            if GEMINI_API_KEY and alert_index < max(0, MAX_CANDIDATES_FOR_GEMINI):
-                try:
-                    gemini_res = analyze_with_gemini(cand, chart_path=chart_path) or {}
-                except Exception as e:
-                    print(f"Gemini vision summary unavailable for {cand['display_name']}: {e}")
-
-            summary_ar = gemini_res.get("summary_ar") or "إشارة مبنية على توافق عوامل فنية وسيولة. الدرجة ليست احتمال ربح، وتبقى إدارة المخاطر ضرورية."
+            if risk_brake(journal):
+                break
+            cand["btc_24h_pct"] = round((btc_1h[-1]["close"] / btc_1h[-25]["close"] - 1) * 100, 2) if len(btc_1h) >= 25 else None
+            passed, summary_ar, remember = review_signal(cand, chart_path, alert_index)
+            if not passed:
+                print(f"Blocked by AI: {cand['display_name']} - {summary_ar}")
+                if summary_ar.startswith(("⏳", "⛔")):  # تتبّع وهمي لقياس فائدة Gemini
+                    journal_add(journal, cand, False, summary_ar)
+                    save_journal(journal)
+                if remember:  # رفض صريح فقط؛ الأعطال تعاد محاولتها في الفحص القادم
+                    state[cand["state_key"]] = {
+                        "timestamp": time.time(),
+                        "setup_type": cand["score_info"]["setup_type"],
+                        "price": cand["price"],
+                    }
+                continue
             sent = send_telegram_alert(
                 cand["display_name"],
                 cand["market"],
@@ -1214,6 +1582,8 @@ def run_scan_once() -> None:
                 chart_path,
             )
             if sent:
+                journal_add(journal, cand, True, summary_ar)
+                save_journal(journal)
                 state[cand["state_key"]] = {
                     "timestamp": time.time(),
                     "setup_type": cand["score_info"]["setup_type"],
@@ -1228,183 +1598,205 @@ def run_scan_once() -> None:
     print("Done.")
 
 
-def _summarize_trades(trades: List[float]) -> Dict[str, Any]:
-    if not trades:
-        return {"trades": 0, "win_rate_pct": 0.0, "total_return_pct": 0.0, "max_drawdown_pct": 0.0, "profit_factor": 0.0}
-    equity, peak, max_dd = 1.0, 1.0, 0.0
-    wins, gross_win, gross_loss = 0, 0.0, 0.0
-    for r in trades:
-        if r > 0:
-            wins += 1
-            gross_win += r
-        else:
-            gross_loss += abs(r)
-        equity *= (1.0 + r)
+def _summarize_trades(trades: List[Dict[str, Any]], capital: float = 1000.0) -> Dict[str, Any]:
+    """كل صفقة بكامل رأس المال المتاح (تراكمي). أقصى تراجع يشمل الهبوط أثناء الصفقة."""
+    equity, peak, max_dd, wins, gain, loss = 1.0, 1.0, 0.0, 0, 0.0, 0.0
+    for t in trades:
+        r = t["net_return"]
+        max_dd = max(max_dd, 1.0 - equity * (1.0 + min(t["worst_return"], r)) / peak)
+        equity *= 1.0 + r
         peak = max(peak, equity)
-        max_dd = max(max_dd, (peak - equity) / peak)
-    pf = round(gross_win / gross_loss, 2) if gross_loss > 0 else 99.0
+        max_dd = max(max_dd, 1.0 - equity / peak)
+        if r > 0:
+            wins, gain = wins + 1, gain + r
+        else:
+            loss -= r
+    n = len(trades)
     return {
-        "trades": len(trades),
-        "win_rate_pct": round((wins / len(trades)) * 100.0, 2),
-        "total_return_pct": round((equity - 1.0) * 100.0, 2),
+        "trades": n,
+        "wins": wins,
+        "win_rate_pct": round(100.0 * wins / n, 2) if n else 0.0,
+        "net_return_pct": round((equity - 1.0) * 100.0, 2),
+        "net_profit": round(capital * (equity - 1.0), 2),
+        "avg_trade_pct": round(100.0 * sum(t["net_return"] for t in trades) / n, 3) if n else 0.0,
         "max_drawdown_pct": round(max_dd * 100.0, 2),
-        "profit_factor": pf,
+        "profit_factor": round(gain / loss, 2) if loss > 0 else None,
     }
 
 
 def run_backtest(
-    candles_1h: List[Dict[str, float]],
-    candles_4h: List[Dict[str, float]],
+    data: Dict[str, List[Dict[str, float]]],
+    strategy: str,
+    btc_1h: Optional[List[Dict[str, float]]] = None,
     fee_pct: float = 0.001,
     slippage_pct: float = 0.0005,
+    capital: float = 1000.0,
 ) -> Dict[str, Any]:
+    """data: {"15m","1h","4h","1d"}. لا يُستخدم إلا الشموع المغلقة وقت القرار."""
     if fee_pct < 0 or slippage_pct < 0:
         raise ValueError("fee_pct and slippage_pct must be non-negative")
-    empty = _summarize_trades([])
-    if len(candles_1h) < 300 or len(candles_4h) < 240:
-        return {
-            "overall": empty, "in_sample": empty, "out_of_sample": empty,
-            "note": "Insufficient candles: need at least 300 hourly and 240 four-hour candles for warm-up.",
-        }
-
-    # Same 240-candle lookback used in live scans. No order-book snapshots exist in this test.
-    four_hour_close_times = [c["open_time"] + 4 * 60 * 60_000 for c in candles_4h]
-    warmup_idx = None
     from bisect import bisect_right
-    for idx in range(239, len(candles_1h) - 1):
-        t_now = candles_1h[idx]["open_time"] + 60 * 60_000
-        if bisect_right(four_hour_close_times, t_now) >= 240:
-            warmup_idx = idx
+    c1h, c4h = data["1h"], data["4h"]
+    closes_at = {k: [c["open_time"] + INTERVAL_MS[k] for c in v] for k, v in data.items()}
+    btc_close = [c["open_time"] + INTERVAL_MS["1h"] for c in btc_1h or []]
+
+    def closed(k: str, t: int, n: int) -> List[Dict[str, float]]:
+        end = bisect_right(closes_at[k], t)
+        return data[k][max(0, end - n):end]
+
+    start = None
+    for idx in range(239, len(c1h) - 2):
+        t = closes_at["1h"][idx]
+        if (len(closed("4h", t, 240)) == 240 and len(closed("1d", t, 50)) == 50
+                and len(closed("15m", t, CONFIRM_BARS)) == CONFIRM_BARS):
+            start = idx
             break
-    if warmup_idx is None or warmup_idx >= len(candles_1h) - 2:
-        return {
-            "overall": empty, "in_sample": empty, "out_of_sample": empty,
-            "note": "Insufficient aligned history after EMA warm-up.",
-        }
+    if start is None:
+        return {"note": "بيانات غير كافية", "overall": _summarize_trades([], capital),
+                "in_sample": _summarize_trades([], capital), "out_of_sample": _summarize_trades([], capital), "trade_list": []}
 
-    available_bars = len(candles_1h) - warmup_idx - 1
-    split_idx = min(len(candles_1h) - 1, warmup_idx + max(1, int(available_bars * 0.65)))
-    split_time_ms = candles_1h[split_idx]["open_time"]
-    train_trades: List[float] = []
-    test_trades: List[float] = []
-    i = warmup_idx
-
-    while i < len(candles_1h) - 2:
-        t_now = candles_1h[i]["open_time"] + 60 * 60_000
-        closed_4h = bisect_right(four_hour_close_times, t_now)
-        sub4h = candles_4h[max(0, closed_4h - 240):closed_4h]
-        sub1h = candles_1h[max(0, i - 239):i + 1]
-        if len(sub1h) < 240 or len(sub4h) < 240:
+    split = start + int((len(c1h) - start) * 0.65)
+    trades: List[Dict[str, Any]] = []
+    i = start
+    while i < len(c1h) - 2:
+        t = closes_at["1h"][i]
+        if btc_1h is not None:
+            end = bisect_right(btc_close, t)
+            if not market_filter(strategy, btc_1h[max(0, end - 240):end], c1h[i - 239:i + 1]):
+                i += 1
+                continue
+        signal = evaluate_strategy(
+            strategy,
+            analyze_timeframe(closed("4h", t, 240), "4h"),
+            analyze_timeframe(c1h[i - 239:i + 1], "1h"),
+            None,
+            lambda: (closed("15m", t, CONFIRM_BARS), closed("1d", t, CONFIRM_BARS)),
+        )
+        if not signal:
             i += 1
             continue
-
-        tf4h = analyze_timeframe(sub4h, "4h")
-        tf1h = analyze_timeframe(sub1h, "1h")
-        # Liquidity is unavailable historically; the score is normalized over observable technical factors only.
-        score_info = score_setup(tf4h, tf1h, None)
-        if not score_info:
-            i += 1
-            continue
-        plan = build_risk_plan_with_resistances(tf4h, tf1h)
-        if not plan:
-            i += 1
-            continue
-
+        _, plan = signal
         entry_idx = i + 1
-        entry_price = candles_1h[entry_idx]["open"] * (1.0 + slippage_pct)
-        active_stop = plan["stop_loss"]
-        targets = plan["targets"]
-        if not (plan["entry_low"] <= entry_price <= plan["entry_high"]):
-            i += 1
-            continue
-        if entry_price <= active_stop or entry_price >= targets[0]:
-            i += 1
-            continue
-        if (targets[1] - entry_price) / (entry_price - active_stop) < MIN_RR_RATIO:
+        entry = c1h[entry_idx]["open"] * (1.0 + slippage_pct)
+        stop, targets = plan["stop_loss"], plan["targets"]
+        if not (plan["entry_low"] <= entry <= plan["entry_high"]) or not (stop < entry < targets[0]) \
+                or (targets[1] - entry) / (entry - stop) < MIN_RR_RATIO:
             i += 1
             continue
 
-        is_train = entry_idx < split_idx
-        window_end = min(i + 31, len(candles_1h))
-        if is_train:
-            window_end = min(window_end, split_idx)  # No training trade is allowed to cross the OOS boundary.
-        if window_end <= entry_idx:
+        is_train = entry_idx < split
+        end = min(entry_idx + 30, split if is_train else len(c1h))
+        if end <= entry_idx:
             i += 1
             continue
 
-        exit_idx = window_end - 1
-        remaining = 1.0
-        leg_weight = 1.0 / len(targets)
-        gross_ret = 0.0
-        next_target = 0
-        stopped = False
-
-        for j in range(entry_idx, window_end):
-            bar = candles_1h[j]
-            # Conservative OHLC assumption: if stop and target can both be hit, stop is considered first.
-            if bar["low"] <= active_stop:
-                stop_fill = min(active_stop, bar["open"]) * (1.0 - slippage_pct)
-                gross_ret += remaining * ((stop_fill - entry_price) / entry_price)
-                remaining = 0.0
-                exit_idx = j
-                stopped = True
+        remaining, gross, nxt, worst = 1.0, 0.0, 0, -2.0 * fee_pct
+        exit_idx, reason = end - 1, "timeout"
+        leg = 1.0 / len(targets)
+        for j in range(entry_idx, end):
+            bar = c1h[j]
+            stop_fill = min(stop, bar["open"]) * (1.0 - slippage_pct)
+            low = stop_fill if bar["low"] <= stop else bar["low"]
+            worst = min(worst, gross + remaining * (low / entry - 1.0) - 2.0 * fee_pct)
+            if bar["low"] <= stop:  # تحفظ: الوقف قبل الهدف داخل نفس الشمعة
+                gross += remaining * (stop_fill / entry - 1.0)
+                remaining, exit_idx, reason = 0.0, j, "stop"
                 break
-
-            while next_target < len(targets) and bar["high"] >= targets[next_target]:
-                target_fill = max(targets[next_target], bar["open"]) * (1.0 - slippage_pct)
-                weight = remaining if next_target == len(targets) - 1 else min(leg_weight, remaining)
-                gross_ret += weight * ((target_fill - entry_price) / entry_price)
+            while nxt < len(targets) and remaining > 1e-9 and bar["high"] >= targets[nxt]:
+                fill = max(targets[nxt], bar["open"]) * (1.0 - slippage_pct)
+                weight = remaining if nxt == len(targets) - 1 else min(leg, remaining)
+                gross += weight * (fill / entry - 1.0)
                 remaining -= weight
-                if next_target == 0:
-                    active_stop = max(active_stop, entry_price * (1.0 + 2.0 * fee_pct))
-                next_target += 1
-                # If TP1 moved the stop and the same candle also crossed it, conservatively exit the remainder.
-                if remaining > 1e-9 and bar["low"] <= active_stop:
-                    stop_fill = min(active_stop, bar["open"]) * (1.0 - slippage_pct)
-                    gross_ret += remaining * ((stop_fill - entry_price) / entry_price)
+                if nxt == 0:
+                    stop = max(stop, entry * (1.0 + 2.0 * fee_pct))
+                nxt += 1
+                if remaining > 1e-9 and bar["low"] <= stop:
+                    gross += remaining * (min(stop, bar["open"]) * (1.0 - slippage_pct) / entry - 1.0)
                     remaining = 0.0
-                    exit_idx = j
-                    stopped = True
-                    break
-            if stopped or remaining <= 1e-9:
-                exit_idx = j
+            if remaining <= 1e-9:
+                exit_idx, reason = j, "target" if nxt == len(targets) else "stop_after_tp"
                 break
-
         if remaining > 1e-9:
-            timeout_fill = candles_1h[exit_idx]["close"] * (1.0 - slippage_pct)
-            gross_ret += remaining * ((timeout_fill - entry_price) / entry_price)
+            gross += remaining * (c1h[exit_idx]["close"] * (1.0 - slippage_pct) / entry - 1.0)
 
-        net_ret = gross_ret - (2.0 * fee_pct)
-        (train_trades if is_train else test_trades).append(net_ret)
+        net = gross - 2.0 * fee_pct
+        trades.append({
+            "entry_time": datetime.fromtimestamp(c1h[entry_idx]["open_time"] / 1000, tz=timezone.utc).isoformat(),
+            "exit_time": datetime.fromtimestamp(closes_at["1h"][exit_idx] / 1000, tz=timezone.utc).isoformat(),
+            "entry": round(entry, 8), "exit_reason": reason,
+            "net_return": net, "worst_return": min(worst, net),
+            "sample": "in" if is_train else "out",
+        })
         i = exit_idx + 1
 
-    all_trades = train_trades + test_trades
     return {
-        "overall": _summarize_trades(all_trades),
-        "in_sample": _summarize_trades(train_trades),
-        "out_of_sample": _summarize_trades(test_trades),
-        "split_time_utc": datetime.fromtimestamp(split_time_ms / 1000.0, tz=timezone.utc).isoformat(),
-        "warmup_candles_1h": warmup_idx,
-        "technical_score_only_in_backtest": True,
-        "liquidity_note": "Historical order-book data is unavailable; backtest excludes liquidity points, normalizing over technical factors.",
-        "same_candle_policy": "Conservative: stop first; after TP1, test the moved stop within the same candle.",
-        "fee_per_side_pct": fee_pct * 100.0,
-        "slippage_per_side_pct": slippage_pct * 100.0,
+        "overall": _summarize_trades(trades, capital),
+        "in_sample": _summarize_trades([x for x in trades if x["sample"] == "in"], capital),
+        "out_of_sample": _summarize_trades([x for x in trades if x["sample"] == "out"], capital),
+        "trade_list": trades,
     }
+
+
+def backtest_report(symbols: List[str], strategies: List[str], hours: int, capital: float, out_dir: Path) -> None:
+    """اختبار منفصل لكل (عملة × استراتيجية) مع ملفات CSV."""
+    def load(sym: str, interval: str, n: int) -> List[Dict[str, float]]:
+        return fetch_klines_paginated("Spot", sym, interval, n)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    btc = load(f"BTC{QUOTE_ASSET}", "1h", hours)
+    summary, all_trades = [], []
+    for sym in symbols:
+        try:
+            data = {"1h": load(sym, "1h", hours), "4h": load(sym, "4h", hours // 4 + 250),
+                    "15m": load(sym, "15m", hours * 4 + CONFIRM_BARS), "1d": load(sym, "1d", hours // 24 + CONFIRM_BARS)}
+        except Exception as exc:
+            print(f"{sym}: تعذر جلب البيانات: {exc}")
+            continue
+        for strategy in strategies:
+            res = run_backtest(data, strategy, btc_1h=btc, capital=capital)
+            if res.get("note"):
+                print(f"{sym} {strategy}: {res['note']}")
+                continue
+            for sample in ("overall", "in_sample", "out_of_sample"):
+                summary.append({"symbol": sym, "strategy": strategy, "sample": sample, **res[sample]})
+            all_trades += [{"symbol": sym, "strategy": strategy, **x} for x in res["trade_list"]]
+
+    for name, rows in (("summary.csv", summary), ("trades.csv", all_trades)):
+        if rows:
+            with (out_dir / name).open("w", newline="", encoding="utf-8-sig") as fh:
+                writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
+                writer.writeheader()
+                writer.writerows(rows)
+        else:
+            (out_dir / name).unlink(missing_ok=True)
+
+    print(f"\n{'symbol':<12}{'strategy':<8}{'sample':<15}{'trades':>7}{'win%':>8}{'net%':>9}{'profit':>10}{'maxDD%':>8}")
+    for r in summary:
+        print(f"{r['symbol']:<12}{r['strategy']:<8}{r['sample']:<15}{r['trades']:>7}{r['win_rate_pct']:>8}"
+              f"{r['net_return_pct']:>9}{r['net_profit']:>10}{r['max_drawdown_pct']:>8}")
+    print(f"\nمحاكاة تاريخية برأس مال {capital} لكل عملة/استراتيجية، بعد رسوم 0.1% وانزلاق 0.05% لكل جهة. "
+          f"لا تشمل Gemini ولا دفتر الأوامر. الملفات في: {out_dir}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--loop", action="store_true", help="فحص مستمر كل 15 دقيقة وإرسال التنبيهات الفنية")
-    parser.add_argument("--backtest", type=str, default="", help="تشغيل اختبار تاريخي لعملة مثل BTCUSDT")
+    parser.add_argument("--loop", action="store_true", help="فحص مستمر كل 15 دقيقة")
+    parser.add_argument("--backtest", type=str, default="", help="عملة أو عدة عملات: BTCUSDT,ETHUSDT")
+    parser.add_argument("--strategy", choices=["both", "trend", "bottom"], default="both")
+    parser.add_argument("--hours", type=int, default=4000, help="عدد شموع الساعة في الاختبار")
+    parser.add_argument("--capital", type=float, default=1000.0)
+    parser.add_argument("--report-dir", default="reports")
+    parser.add_argument("--report", action="store_true", help="أداء التوصيات الحقيقي")
     args = parser.parse_args()
 
-    if args.backtest:
-        sym = args.backtest.upper()
-        c1h = fetch_klines_paginated("Spot", sym, "1h", 2400)
-        c4h = fetch_klines_paginated("Spot", sym, "4h", 1200)
-        stats = run_backtest(c1h, c4h)
-        print(json.dumps(stats, ensure_ascii=False, indent=2))
+    if args.report:
+        live_report()
+    elif args.backtest:
+        backtest_report(
+            [x.strip().upper() for x in args.backtest.split(",") if x.strip()],
+            ["trend", "bottom"] if args.strategy == "both" else [args.strategy],
+            args.hours, args.capital, Path(args.report_dir),
+        )
     elif args.loop:
         while True:
             try:
