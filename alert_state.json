@@ -1,38 +1,8 @@
 {
-  "Spot:SENTUSDT": {
-    "timestamp": 1797454615.587361,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.02533
-  },
   "Spot:MUBUSDT": {
     "timestamp": 1797460507.1904562,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 812.81
-  },
-  "Spot:HYPEUSDT": {
-    "timestamp": 1797454564.828407,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 63.06
-  },
-  "Spot:ALGOUSDT": {
-    "timestamp": 1797454610.3777895,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.0961
-  },
-  "Spot:SNXXBUSDT": {
-    "timestamp": 1797454536.1795084,
-    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
-    "price": 16.58
-  },
-  "Spot:BEAMXUSDT": {
-    "timestamp": 1797454599.7055173,
-    "setup_type": "اختراق خط الاتجاه الهابط",
-    "price": 0.003458
-  },
-  "Spot:SNDKBUSDT": {
-    "timestamp": 1797454623.8591378,
-    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
-    "price": 91.91
   },
   "Spot:ALGOUSDT:breakout": {
     "timestamp": 1797533743.863892,
