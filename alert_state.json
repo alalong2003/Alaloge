@@ -1,9 +1,4 @@
 {
-  "Spot:MUBUSDT": {
-    "timestamp": 1797460507.1904562,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 812.81
-  },
   "Spot:ALGOUSDT:breakout": {
     "timestamp": 1797533743.863892,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
