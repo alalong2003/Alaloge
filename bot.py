@@ -24,7 +24,7 @@ ALPHA_BASE_URL = os.getenv("ALPHA_BASE_URL", "https://www.binance.com")
 QUOTE_ASSET = os.getenv("QUOTE_ASSET", "USDT")
 
 # فلاتر السيولة المعتمدة
-MIN_DAILY_VOLUME_USD = float(os.getenv("MIN_DAILY_VOLUME_USD", "1000000"))
+MIN_DAILY_VOLUME_USD = float(os.getenv("MIN_DAILY_VOLUME_USD", "500000"))
 MAX_SPREAD_PCT = float(os.getenv("MAX_SPREAD_PCT", "0.25"))
 MIN_ORDERBOOK_DEPTH_USD = float(os.getenv("MIN_ORDERBOOK_DEPTH_USD", "15000"))
 
@@ -32,7 +32,7 @@ MIN_ORDERBOOK_DEPTH_USD = float(os.getenv("MIN_ORDERBOOK_DEPTH_USD", "15000"))
 MIN_SCORE_TO_ALERT = int(os.getenv("MIN_SCORE_TO_ALERT", "70"))
 MIN_RR_RATIO = float(os.getenv("MIN_RR_RATIO", "1.5"))
 MAX_STOP_PCT = float(os.getenv("MAX_STOP_PCT", "4.0"))
-MAX_CANDIDATES_FOR_GEMINI = int(os.getenv("MAX_CANDIDATES_FOR_GEMINI", "6"))
+MAX_CANDIDATES_FOR_GEMINI = int(os.getenv("MAX_CANDIDATES_FOR_GEMINI", "12"))
 MAX_ALERTS_PER_SCAN = int(os.getenv("MAX_ALERTS_PER_SCAN", "10"))
 COOLDOWN_MINUTES = int(os.getenv("COOLDOWN_MINUTES", "180"))
 SIGNIFICANT_PRICE_CHANGE_PCT = float(os.getenv("SIGNIFICANT_PRICE_CHANGE_PCT", "3.0"))
@@ -64,7 +64,21 @@ RISK_PER_TRADE_PCT = float(os.getenv("RISK_PER_TRADE_PCT", "1.0"))
 MAX_OPEN_TRADES = int(os.getenv("MAX_OPEN_TRADES", "5"))
 MAX_DAILY_LOSSES = int(os.getenv("MAX_DAILY_LOSSES", "3"))
 JOURNAL_FILE = Path(os.getenv("JOURNAL_FILE", "signals.json"))
+# استراتيجية "بداية الانفجار" (مخاطرتها أعلى)
+BREAKOUT_ENABLED = os.getenv("BREAKOUT_ENABLED", "1") == "1"
+BREAKOUT_MIN_VOLUME_USD = float(os.getenv("BREAKOUT_MIN_VOLUME_USD", "500000"))
+BREAKOUT_VOLUME_MULT = float(os.getenv("BREAKOUT_VOLUME_MULT", "3.0"))
+BREAKOUT_MAX_EXT_PCT = float(os.getenv("BREAKOUT_MAX_EXT_PCT", "4.0"))  # أقصى ابتعاد عن مستوى الاختراق
+BREAKOUT_MAX_BASE_PCT = float(os.getenv("BREAKOUT_MAX_BASE_PCT", "15.0"))  # أقصى اتساع للنطاق الهادئ
+BREAKOUT_SIZE_FACTOR = 0.5  # للانفجار وإعادة الاختبار حتى تثبت نتائجهما
+RETEST_ENABLED = os.getenv("RETEST_ENABLED", "1") == "1"
+# أزواج ستُزال من المنصة: حدّثها يدوياً من إعلانات باينس
+SKIP_SYMBOLS = {x.strip().upper() for x in os.getenv("SKIP_SYMBOLS", "MOVRUSDT").split(",") if x.strip()}
+WEIGHT_SOFT_LIMIT = int(os.getenv("WEIGHT_SOFT_LIMIT", "4800"))
+CHART_KEEP_HOURS = int(os.getenv("CHART_KEEP_HOURS", "24"))
+JOURNAL_KEEP_DAYS = int(os.getenv("JOURNAL_KEEP_DAYS", "90"))
 CONFIRM_BARS = 120  # نفس العدد في الفحص الحي والاختبار
+STRATEGY_LABELS = {"trend": "اتجاه", "bottom": "صيد قاع", "breakout": "⚠️ بداية انفجار", "retest": "إعادة اختبار"}
 BOTTOM_SETUP = "صيد قاع (ارتداد مؤكد)"
 
 EXCLUDED_BASES = {
@@ -97,6 +111,13 @@ def get_json(url: str, params: Optional[Dict[str, Any]] = None) -> Any:
         try:
             resp = requests.get(url, params=params, timeout=REQUEST_TIMEOUT)
             resp.raise_for_status()
+            # حد باينس 6000 وزن بالدقيقة: ننتظر الدقيقة التالية قبل الوصول إليه
+            try:
+                used = int(resp.headers.get("x-mbx-used-weight-1m", 0))
+            except (TypeError, ValueError, AttributeError):
+                used = 0
+            if used >= WEIGHT_SOFT_LIMIT:
+                time.sleep(61 - time.time() % 60)
             return resp.json()
         except requests.HTTPError as exc:
             last_error = exc
@@ -105,7 +126,7 @@ def get_json(url: str, params: Optional[Dict[str, Any]] = None) -> Any:
                 raise
             retry_after = exc.response.headers.get("Retry-After") if exc.response is not None else None
             try:
-                delay = min(10.0, max(0.0, float(retry_after))) if retry_after else 0.8 * (2 ** attempt)
+                delay = min(120.0, max(0.0, float(retry_after))) if retry_after else 0.8 * (2 ** attempt)
             except (TypeError, ValueError):
                 delay = 0.8 * (2 ** attempt)
             time.sleep(delay)
@@ -121,7 +142,7 @@ def get_json(url: str, params: Optional[Dict[str, Any]] = None) -> Any:
 # =========================
 # 1. جلب بيانات Spot و Alpha
 # =========================
-def fetch_spot_usdt_symbols() -> List[Dict[str, Any]]:
+def fetch_spot_usdt_symbols(min_volume: float = MIN_DAILY_VOLUME_USD) -> List[Dict[str, Any]]:
     tickers = get_json(f"{BINANCE_BASE_URL}/api/v3/ticker/24hr")
     candidates = []
     for t in tickers:
@@ -139,7 +160,7 @@ def fetch_spot_usdt_symbols() -> List[Dict[str, Any]]:
             continue
         if not all(math.isfinite(v) for v in (quote_vol, last_price, price_change_pct)):
             continue
-        if last_price <= 0 or quote_vol < MIN_DAILY_VOLUME_USD:
+        if last_price <= 0 or quote_vol < min_volume or symbol in SKIP_SYMBOLS:
             continue
         candidates.append({
             "market": "Spot",
@@ -891,9 +912,102 @@ def confirm_bottom(c15: List[Dict[str, float]], c1d: List[Dict[str, float]], tf4
     return higher_low and reclaim and h4_stabilizing and not_crashing
 
 
+def detect_breakout(tf4h: Dict[str, Any], tf1h: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """أول إغلاق ساعة يخترق نطاقاً هادئاً (48 ساعة) بحجم مضاعف، بدون ملاحقة."""
+    candles = tf1h["candles"]
+    if len(candles) < 60:
+        return None
+    base, prev, last = candles[-49:-1], candles[-2], candles[-1]
+    level = max(c["high"] for c in base)
+    floor = min(c["low"] for c in base)
+    avg_vol = sum(c["quote_volume"] for c in base) / len(base)
+    if floor <= 0 or avg_vol <= 0 or level <= 0:
+        return None
+    base_pct = (level / floor - 1.0) * 100.0
+    vol_x = last["quote_volume"] / avg_vol
+    ext_pct = (last["close"] / level - 1.0) * 100.0
+    close_pos = (last["close"] - last["low"]) / max(last["high"] - last["low"], 1e-12)
+    fresh = prev["close"] <= max(c["high"] for c in base[:-1])
+    if not (fresh and 0 < ext_pct <= BREAKOUT_MAX_EXT_PCT and base_pct <= BREAKOUT_MAX_BASE_PCT
+            and vol_x >= BREAKOUT_VOLUME_MULT and close_pos >= 0.6 and tf1h["rsi14"] <= 85):
+        return None
+    score = 70
+    factors = [f"اختراق قمة 48 ساعة بحجم {vol_x:.1f} ضعف"]
+    for ok, pts, name in (
+        (vol_x >= 5, 10, "حجم استثنائي"),
+        (base_pct <= 8, 10, "نطاق ضيق قبل الاختراق"),
+        (close_pos >= 0.8, 5, "إغلاق قرب القمة"),
+        (tf4h["close"] > tf4h["ema50"], 5, "السعر فوق EMA50 على 4h"),
+    ):
+        if ok:
+            score += pts
+            factors.append(name)
+    return {
+        "score": score,
+        "quality_label": "قوي" if score >= 85 else "جيد" if score >= 75 else "متوسط",
+        "matched_factors_count": len(factors),
+        "total_factors_count": 5,
+        "top_factors": factors,
+        "setup_type": "بداية انفجار (مخاطرة عالية)",
+        "level": level,
+        # ATR يتضخم بشمعة الاختراق، لذلك الوقف تحت المستوى مباشرة
+        "stop_ref": level - 0.5 * tf1h["atr14"],
+    }
+
+
+def detect_retest(tf4h: Dict[str, Any], tf1h: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """اختراق بحجم قبل 3-30 ساعة، ثم رجوع هادئ إلى المستوى، ثم شمعة ارتداد."""
+    candles = tf1h["candles"]
+    atr = tf1h["atr14"]
+    n = len(candles)
+    if n < 80 or atr <= 0:
+        return None
+    prev, last = candles[-2], candles[-1]
+    for i in range(n - 4, n - 31, -1):
+        base = candles[i - 48:i]
+        level = max(c["high"] for c in base)
+        floor = min(c["low"] for c in base)
+        avg_vol = sum(c["quote_volume"] for c in base) / len(base)
+        brk = candles[i]
+        if floor <= 0 or avg_vol <= 0:
+            continue
+        if not (candles[i - 1]["close"] <= level < brk["close"]
+                and (level / floor - 1.0) * 100.0 <= BREAKOUT_MAX_BASE_PCT
+                and brk["quote_volume"] >= BREAKOUT_VOLUME_MULT * avg_vol):
+            continue
+        pull = candles[i + 1:-1]
+        low = min(c["low"] for c in pull + [last])
+        touched = low <= level + 0.5 * atr
+        held = all(c["close"] >= level - 0.5 * atr for c in pull)
+        quiet = sum(c["quote_volume"] for c in pull) / len(pull) <= 0.6 * brk["quote_volume"]
+        bounce = last["close"] > last["open"] and last["close"] > prev["high"] and last["close"] > level
+        near = last["close"] - level <= 1.5 * atr
+        if not (touched and held and quiet and bounce and near):
+            return None
+        score, factors = 75, ["ارتداد من مستوى الاختراق", "تراجع بحجم هادئ"]
+        for ok, pts, name in (
+            (tf4h["close"] > tf4h["ema50"], 10, "السعر فوق EMA50 على 4h"),
+            (tf1h["macd_hist"] > tf1h["macd_hist_prev"], 5, "زخم MACD يتحسن"),
+            (last["quote_volume"] > prev["quote_volume"], 5, "حجم الشراء يعود"),
+        ):
+            if ok:
+                score += pts
+                factors.append(name)
+        return {
+            "score": score,
+            "quality_label": "قوي" if score >= 85 else "جيد",
+            "matched_factors_count": len(factors),
+            "total_factors_count": 5,
+            "top_factors": factors,
+            "setup_type": "إعادة اختبار الاختراق",
+            "stop_ref": low - 0.25 * atr,
+        }
+    return None
+
+
 def market_filter(strategy: str, btc_1h: List[Dict[str, float]], coin_1h: List[Dict[str, float]]) -> bool:
     """القاع: ممنوع أثناء انهيار BTC. الاتجاه: BTC فوق متوسطه والعملة أقوى منه خلال 24 ساعة."""
-    if strategy == "bottom":
+    if strategy in ("bottom", "breakout", "retest"):
         return btc_change_ok(btc_1h)
     if len(btc_1h) < 200 or len(coin_1h) < 25:
         return False
@@ -1024,16 +1138,29 @@ def evaluate_strategy(
     elif strategy == "bottom":
         info = detect_bottom(tf4h, tf1h, depth_info) if BOTTOM_ENABLED else None
         plan = build_risk_plan_with_resistances(tf4h, tf1h, info["stop_ref"]) if info else None
+    elif strategy == "breakout":
+        info = detect_breakout(tf4h, tf1h) if BREAKOUT_ENABLED else None
+        plan = build_risk_plan_with_resistances(tf4h, tf1h, info["stop_ref"]) if info else None
+    elif strategy == "retest":
+        info = detect_retest(tf4h, tf1h) if RETEST_ENABLED else None
+        plan = build_risk_plan_with_resistances(tf4h, tf1h, info["stop_ref"]) if info else None
     else:
         raise ValueError(f"Unknown strategy: {strategy}")
     if not info or not plan:
         return None
     c15, c1d = load_confirm()
-    ok = confirm_trend(c15, c1d) if strategy == "trend" else confirm_bottom(c15, c1d, tf4h)
+    if strategy == "breakout":
+        ok = bool(c15) and c15[-1]["close"] > info["level"]  # السعر ما زال فوق الاختراق
+    elif strategy == "retest":
+        m = [c["close"] for c in c15]
+        ok = len(m) >= 50 and m[-1] > ema_series(m, 20)[-1]
+    else:
+        ok = confirm_trend(c15, c1d) if strategy == "trend" else confirm_bottom(c15, c1d, tf4h)
     if not ok:
         return None
     info["strategy"] = strategy
-    info["top_factors"] = ["تأكيد 15m و1d"] + info["top_factors"][:5]
+    if strategy in ("trend", "bottom"):
+        info["top_factors"] = ["تأكيد 15m و1d"] + info["top_factors"][:5]
     return info, plan
 
 
@@ -1127,6 +1254,8 @@ _CHART_TREND_EN = {
 }
 
 _CHART_SETUP_EN = {
+    "إعادة اختبار الاختراق": "Breakout Retest",
+    "بداية انفجار (مخاطرة عالية)": "Early Breakout",
     "صيد قاع (ارتداد مؤكد)": "Bottom Reversal",
     "اختراق مقاومة حقيقي": "Confirmed Res Breakout",
     "اختراق مقاومة كاذب": "Fake Res Breakout",
@@ -1383,7 +1512,7 @@ def send_telegram_alert(
     )
     top_strats = "\n".join(f"  • {html.escape(s)}" for s in score_info.get("top_factors", []))
     full_msg = "\n".join([
-        f"<b>إشارة شراء ({'صيد قاع' if score_info.get('strategy') == 'bottom' else 'اتجاه'}) 15m/1h/4h/1d: {html.escape(display_name)} ({html.escape(market)})</b>",
+        f"<b>إشارة شراء ({STRATEGY_LABELS.get(score_info.get('strategy'), 'اتجاه')}): {html.escape(display_name)} ({html.escape(market)})</b>",
         f"<b>قوة التوافق الفني:</b> {score_info['score']}/100 ({score_info['quality_label']}) — ليست نسبة نجاح أو ضمان ربح",
         f"<b>العوامل الفنية المتحققة:</b> {score_info['matched_factors_count']}/{score_info['total_factors_count']}",
         f"<b>أبرز العوامل:</b>\n{top_strats}",
@@ -1393,7 +1522,7 @@ def send_telegram_alert(
         f"<b>المستويات 1h:</b> {_format_tf_sr(tf1h)}",
         f"<b>منطقة الدخول:</b> {risk_plan['entry_low']} - {risk_plan['entry_high']}",
         f"<b>وقف الخسارة:</b> {risk_plan['stop_loss']}",
-        f"<b>حجم الصفقة المقترح:</b> ${position_size(risk_plan['risk_pct']):,.0f} (مخاطرة {RISK_PER_TRADE_PCT}%)",
+        f"<b>حجم الصفقة المقترح:</b> ${position_size(risk_plan['risk_pct']) * (BREAKOUT_SIZE_FACTOR if score_info.get('strategy') in ('breakout', 'retest') else 1):,.0f}",
         f"<b>الأهداف:</b>\n{targets_lines}",
         f"<b>السيولة:</b> ${liquidity['volume_24h_usd']:,.0f} | سبريد {liquidity['spread_pct']}%",
         f"<b>تحليل الذكاء الاصطناعي:</b> {html.escape(summary_ar)}",
@@ -1469,15 +1598,58 @@ def review_signal(cand: Dict[str, Any], chart_path: Path, index: int) -> Tuple[b
     return passed, text, verdict == "avoid"
 
 
+def cleanup(now: Optional[float] = None) -> None:
+    """حذف الشارتات والحالة القديمة، وأرشفة التوصيات المغلقة القديمة. لا يلمس الصفقات المفتوحة."""
+    now = now or time.time()
+    try:
+        if CHARTS_DIR.is_dir():
+            for f in CHARTS_DIR.glob("*.png"):
+                # صور البوت فقط: تبدأ باسم السوق
+                if f.name.startswith(("Spot_", "Alpha_")) and now - f.stat().st_mtime > CHART_KEEP_HOURS * 3600:
+                    f.unlink(missing_ok=True)
+
+        state = load_state()
+        limit = max(COOLDOWN_MINUTES * 60, 86400)
+        fresh = {k: v for k, v in state.items()
+                 if isinstance(v, dict) and now - float(v.get("timestamp", 0)) < limit}
+        if len(fresh) != len(state):
+            save_state(fresh)
+
+        journal = load_journal()
+        cutoff_ms = (now - JOURNAL_KEEP_DAYS * 86400) * 1000
+        old = [t for t in journal if t["status"] != "open" and t["time_ms"] < cutoff_ms]
+        if old:
+            archive = JOURNAL_FILE.with_name("signals_archive.csv")
+            fields = ["time_ms", "key", "market", "symbol", "strategy", "sent", "ai", "status", "entry", "stop", "net_return", "closed_ms"]
+            is_new = not archive.exists()
+            with archive.open("a", newline="", encoding="utf-8") as fh:
+                writer = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
+                if is_new:
+                    writer.writeheader()
+                writer.writerows(old)
+            save_journal([t for t in journal if t not in old])
+    except Exception as exc:  # فشل التنظيف لا يوقف الفحص
+        print(f"Cleanup failed: {exc}")
+
+
 def run_scan_once() -> None:
     print(f"[{datetime.now(timezone.utc).isoformat()}] Scanning Spot + Alpha (15m/1h/4h/1d) | AI_MODE={AI_MODE}")
+    cleanup()
     state = load_state()
 
-    spot_symbols = fetch_spot_usdt_symbols()
+    all_spot = fetch_spot_usdt_symbols(min(MIN_DAILY_VOLUME_USD, BREAKOUT_MIN_VOLUME_USD))
+    spot_symbols = [x for x in all_spot if x["volume_24h_usd"] >= MIN_DAILY_VOLUME_USD]
     alpha_symbols = fetch_alpha_usdt_symbols()
     print(f"Liquid Spot: {len(spot_symbols)} | Liquid Alpha: {len(alpha_symbols)}")
 
-    combined = spot_symbols[:70] + alpha_symbols[:40]
+    combined = [{**x, "strategies": ("trend", "bottom", "breakout", "retest")} for x in spot_symbols + alpha_symbols]
+    if BREAKOUT_ENABLED:
+        # عملات متحركة خارج القائمة الرئيسية: لاستراتيجية الانفجار فقط
+        seen = {x["symbol"] for x in combined}
+        movers = [x for x in all_spot if x["symbol"] not in seen
+                  and x["volume_24h_usd"] >= BREAKOUT_MIN_VOLUME_USD and 3 <= x.get("change_24h_pct", 0) <= 40]
+        movers.sort(key=lambda x: x["change_24h_pct"], reverse=True)
+        combined += [{**x, "strategies": ("breakout", "retest")} for x in movers[:40]]
     scored_candidates = []
     journal = load_journal()
     update_journal(journal)
@@ -1515,7 +1687,7 @@ def run_scan_once() -> None:
                 ))
             return cache[0]
 
-        for strategy in ("trend", "bottom"):
+        for strategy in item["strategies"]:
             if not market_filter(strategy, btc_1h, tf1h.get("candles", [])):
                 continue
             state_key = f"{market}:{symbol}:{strategy}"
@@ -1524,6 +1696,10 @@ def run_scan_once() -> None:
                 if not signal:
                     continue
                 score_info, risk_plan = signal
+                # لا نلاحق: السعر الحالي ابتعد عن منطقة الدخول أو كسر الوقف
+                if strategy in ("breakout", "retest") and not (
+                        risk_plan["stop_loss"] < item["price"] <= risk_plan["entry_high"] * 1.01):
+                    continue
                 if should_suppress_alert(state, state_key, score_info["setup_type"], item["price"]):
                     continue
                 scored_candidates.append({
@@ -1770,9 +1946,9 @@ def backtest_report(symbols: List[str], strategies: List[str], hours: int, capit
         else:
             (out_dir / name).unlink(missing_ok=True)
 
-    print(f"\n{'symbol':<12}{'strategy':<8}{'sample':<15}{'trades':>7}{'win%':>8}{'net%':>9}{'profit':>10}{'maxDD%':>8}")
+    print(f"\n{'symbol':<12}{'strategy':<10}{'sample':<15}{'trades':>7}{'win%':>8}{'net%':>9}{'profit':>10}{'maxDD%':>8}")
     for r in summary:
-        print(f"{r['symbol']:<12}{r['strategy']:<8}{r['sample']:<15}{r['trades']:>7}{r['win_rate_pct']:>8}"
+        print(f"{r['symbol']:<12}{r['strategy']:<10}{r['sample']:<15}{r['trades']:>7}{r['win_rate_pct']:>8}"
               f"{r['net_return_pct']:>9}{r['net_profit']:>10}{r['max_drawdown_pct']:>8}")
     print(f"\nمحاكاة تاريخية برأس مال {capital} لكل عملة/استراتيجية، بعد رسوم 0.1% وانزلاق 0.05% لكل جهة. "
           f"لا تشمل Gemini ولا دفتر الأوامر. الملفات في: {out_dir}")
@@ -1782,7 +1958,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--loop", action="store_true", help="فحص مستمر كل 15 دقيقة")
     parser.add_argument("--backtest", type=str, default="", help="عملة أو عدة عملات: BTCUSDT,ETHUSDT")
-    parser.add_argument("--strategy", choices=["both", "trend", "bottom"], default="both")
+    parser.add_argument("--strategy", choices=["all", "trend", "bottom", "breakout", "retest"], default="all")
     parser.add_argument("--hours", type=int, default=4000, help="عدد شموع الساعة في الاختبار")
     parser.add_argument("--capital", type=float, default=1000.0)
     parser.add_argument("--report-dir", default="reports")
@@ -1794,15 +1970,18 @@ if __name__ == "__main__":
     elif args.backtest:
         backtest_report(
             [x.strip().upper() for x in args.backtest.split(",") if x.strip()],
-            ["trend", "bottom"] if args.strategy == "both" else [args.strategy],
+            ["trend", "bottom", "breakout", "retest"] if args.strategy == "all" else [args.strategy],
             args.hours, args.capital, Path(args.report_dir),
         )
     elif args.loop:
         while True:
             try:
+                started = time.time()
                 run_scan_once()
+                print(f"مدة الفحص: {(time.time() - started) / 60:.1f} دقيقة")
             except Exception as exc:
                 print(f"Loop error: {exc}")
-            time.sleep(15 * 60)
+            # دورة كل 15 دقيقة تشمل وقت الفحص نفسه
+            time.sleep(max(60, 15 * 60 - (time.time() - started)))
     else:
         run_scan_once()
