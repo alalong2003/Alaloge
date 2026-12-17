@@ -1383,7 +1383,7 @@ def send_telegram_alert(
     )
     top_strats = "\n".join(f"  • {html.escape(s)}" for s in score_info.get("top_factors", []))
     full_msg = "\n".join([
-        f"<b>إشارة شراء ({"صيد قاع" if score_info.get("strategy") == "bottom" else "اتجاه"}) 15m/1h/4h/1d: {html.escape(display_name)} ({html.escape(market)})</b>",
+        f"<b>إشارة شراء ({'صيد قاع' if score_info.get('strategy') == 'bottom' else 'اتجاه'}) 15m/1h/4h/1d: {html.escape(display_name)} ({html.escape(market)})</b>",
         f"<b>قوة التوافق الفني:</b> {score_info['score']}/100 ({score_info['quality_label']}) — ليست نسبة نجاح أو ضمان ربح",
         f"<b>العوامل الفنية المتحققة:</b> {score_info['matched_factors_count']}/{score_info['total_factors_count']}",
         f"<b>أبرز العوامل:</b>\n{top_strats}",
