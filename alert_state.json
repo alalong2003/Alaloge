@@ -1,138 +1,23 @@
 {
-  "Spot:ATUSDT": {
-    "timestamp": 1797040671.631848,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.1488
-  },
-  "Spot:TAOUSDT": {
-    "timestamp": 1797421823.5069773,
-    "setup_type": "كسر دعم كاذب",
-    "price": 151.9
-  },
-  "Spot:ALLOUSDT": {
-    "timestamp": 1797184115.0578556,
-    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
-    "price": 0.1399
-  },
-  "Spot:TRXUSDT": {
-    "timestamp": 1797041166.9831624,
-    "setup_type": "ارتداد من الدعم",
-    "price": 0.2688
-  },
   "Spot:SENTUSDT": {
     "timestamp": 1797454615.587361,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.02533
-  },
-  "Spot:LTCUSDT": {
-    "timestamp": 1797307341.2830844,
-    "setup_type": "كسر دعم كاذب",
-    "price": 39.57
   },
   "Spot:MUBUSDT": {
     "timestamp": 1797460507.1904562,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 812.81
   },
-  "Spot:GIGGLEUSDT": {
-    "timestamp": 1797041187.9479709,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 18.29
-  },
-  "Alpha:ALPHA_428USDT": {
-    "timestamp": 1797065090.2019184,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.02398259171421648
-  },
-  "Spot:MMTUSDT": {
-    "timestamp": 1797065095.128219,
-    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
-    "price": 0.1139
-  },
-  "Alpha:ALPHA_191USDT": {
-    "timestamp": 1797074238.2088518,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.028647344405454283
-  },
-  "Spot:QQQBUSDT": {
-    "timestamp": 1797074243.2000437,
-    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
-    "price": 643.27
-  },
-  "Spot:AVAXUSDT": {
-    "timestamp": 1797074248.0422175,
-    "setup_type": "ارتداد من الدعم",
-    "price": 5.834
-  },
-  "Alpha:ALPHA_381USDT": {
-    "timestamp": 1797131089.3162286,
-    "setup_type": "اختراق خط الاتجاه الهابط",
-    "price": 1.1001523017492865
-  },
-  "Spot:EDENUSDT": {
-    "timestamp": 1797131094.717338,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.0905
-  },
-  "Spot:KAVAUSDT": {
-    "timestamp": 1797131114.7397616,
-    "setup_type": "كسر دعم كاذب",
-    "price": 0.02276
-  },
   "Spot:HYPEUSDT": {
     "timestamp": 1797454564.828407,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 63.06
   },
-  "Spot:UNIUSDT": {
-    "timestamp": 1797184094.5342004,
-    "setup_type": "كسر دعم كاذب",
-    "price": 3.967
-  },
-  "Alpha:ALPHA_604USDT": {
-    "timestamp": 1797307335.9884117,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.041001496862819266
-  },
-  "Spot:SOLUSDT": {
-    "timestamp": 1797184104.7491968,
-    "setup_type": "ارتداد من الدعم",
-    "price": 57.66
-  },
-  "Spot:LINKUSDT": {
-    "timestamp": 1797184109.8235514,
-    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
-    "price": 7.238
-  },
-  "Spot:ASTERUSDT": {
-    "timestamp": 1797184120.4099054,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.397
-  },
-  "Spot:MONUSDT": {
-    "timestamp": 1797233485.6955514,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.007424
-  },
-  "Alpha:ALPHA_837USDT": {
-    "timestamp": 1797380188.3066084,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.04853002316775452
-  },
-  "Spot:ANTBUSDT": {
-    "timestamp": 1797380217.273016,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 130.41
-  },
   "Spot:ALGOUSDT": {
     "timestamp": 1797454610.3777895,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.0961
-  },
-  "Spot:SOXSBUSDT": {
-    "timestamp": 1797380231.775512,
-    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
-    "price": 55.94
   },
   "Spot:SNXXBUSDT": {
     "timestamp": 1797454536.1795084,
@@ -148,5 +33,15 @@
     "timestamp": 1797454623.8591378,
     "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
     "price": 91.91
+  },
+  "Spot:ALGOUSDT:breakout": {
+    "timestamp": 1797533743.863892,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.1037
+  },
+  "Spot:DODOUSDT:trend": {
+    "timestamp": 1797533752.3794887,
+    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
+    "price": 0.04205
   }
 }
