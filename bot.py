@@ -1,4 +1,5 @@
 import os
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import json
 import math
@@ -74,6 +75,8 @@ BREAKOUT_SIZE_FACTOR = 0.5  # للانفجار وإعادة الاختبار ح�
 RETEST_ENABLED = os.getenv("RETEST_ENABLED", "1") == "1"
 # أزواج ستُزال من المنصة: حدّثها يدوياً من إعلانات باينس
 SKIP_SYMBOLS = {x.strip().upper() for x in os.getenv("SKIP_SYMBOLS", "MOVRUSDT").split(",") if x.strip()}
+SCAN_WORKERS = int(os.getenv("SCAN_WORKERS", "8"))
+MAX_CHASE_PCT = float(os.getenv("MAX_CHASE_PCT", "0.5"))  # أقصى تجاوز لأعلى منطقة الدخول وقت الإرسال
 WEIGHT_SOFT_LIMIT = int(os.getenv("WEIGHT_SOFT_LIMIT", "4800"))
 CHART_KEEP_HOURS = int(os.getenv("CHART_KEEP_HOURS", "24"))
 JOURNAL_KEEP_DAYS = int(os.getenv("JOURNAL_KEEP_DAYS", "90"))
@@ -1525,6 +1528,7 @@ def send_telegram_alert(
         f"<b>حجم الصفقة المقترح:</b> ${position_size(risk_plan['risk_pct']) * (BREAKOUT_SIZE_FACTOR if score_info.get('strategy') in ('breakout', 'retest') else 1):,.0f}",
         f"<b>الأهداف:</b>\n{targets_lines}",
         f"<b>السيولة:</b> ${liquidity['volume_24h_usd']:,.0f} | سبريد {liquidity['spread_pct']}%",
+        f"<b>السعر وقت الإرسال:</b> {liquidity.get('price_now', '-')} (لا تشترِ فوق منطقة الدخول)",
         f"<b>تحليل الذكاء الاصطناعي:</b> {html.escape(summary_ar)}",
     ])
 
@@ -1632,6 +1636,34 @@ def cleanup(now: Optional[float] = None) -> None:
         print(f"Cleanup failed: {exc}")
 
 
+def live_price(market: str, symbol: str) -> Optional[float]:
+    """أفضل سعر بيع الآن (ما ستشتري به)."""
+    try:
+        if market == "Alpha":
+            res = get_json(f"{ALPHA_BASE_URL}/bapi/defi/v1/public/alpha-trade/fullDepth", params={"symbol": symbol, "limit": 5})
+            book = res.get("data") or {}
+        else:
+            book = get_json(f"{BINANCE_BASE_URL}/api/v3/depth", params={"symbol": symbol, "limit": 5})
+        return min(float(a[0]) for a in book["asks"])
+    except Exception as exc:
+        print(f"Price unavailable {symbol}: {exc}")
+        return None
+
+
+def prefetch(item: Dict[str, Any]) -> Tuple[Dict[str, Any], Optional[Tuple[Any, Any, Any]]]:
+    market, symbol = item["market"], item["symbol"]
+    try:
+        depth_info = check_spread_and_depth(market, symbol)
+        if not depth_info:
+            return item, None
+        tf4h = analyze_timeframe(fetch_klines(market, symbol, "4h", 240), "4h")
+        tf1h = analyze_timeframe(fetch_klines(market, symbol, "1h", 240), "1h")
+        return item, (depth_info, tf4h, tf1h)
+    except Exception as e:
+        print(f"Skip {market}:{symbol}: {e}")
+        return item, None
+
+
 def run_scan_once() -> None:
     print(f"[{datetime.now(timezone.utc).isoformat()}] Scanning Spot + Alpha (15m/1h/4h/1d) | AI_MODE={AI_MODE}")
     cleanup()
@@ -1664,18 +1696,16 @@ def run_scan_once() -> None:
         print(f"BTC data unavailable, no signals this scan: {exc}")
         return
 
-    for item in combined:
+    # جلب متوازٍ لتقليل مدة الفحص
+    with ThreadPoolExecutor(max_workers=max(1, SCAN_WORKERS)) as pool:
+        fetched = list(pool.map(prefetch, combined))
+
+    for item, data in fetched:
+        if data is None:
+            continue
         market = item["market"]
         symbol = item["symbol"]
-        try:
-            depth_info = check_spread_and_depth(market, symbol)
-            if not depth_info:
-                continue
-            tf4h = analyze_timeframe(fetch_klines(market, symbol, "4h", 240), "4h")
-            tf1h = analyze_timeframe(fetch_klines(market, symbol, "1h", 240), "1h")
-        except Exception as e:
-            print(f"Skip {market}:{symbol}: {e}")
-            continue
+        depth_info, tf4h, tf1h = data
 
         cache: List[Any] = []
 
@@ -1746,6 +1776,15 @@ def run_scan_once() -> None:
                         "price": cand["price"],
                     }
                 continue
+            # السعر لحظة الإرسال، وليس سعر بداية الفحص
+            now_price = live_price(cand["market"], cand["symbol"])
+            plan = cand["risk_plan"]
+            if now_price is None or not (
+                    plan["stop_loss"] < now_price <= plan["entry_high"] * (1 + MAX_CHASE_PCT / 100)):
+                print(f"Late signal dropped: {cand['display_name']} now={now_price} entry_high={plan['entry_high']}")
+                continue
+            cand["price"] = now_price
+            cand["liquidity"]["price_now"] = now_price
             sent = send_telegram_alert(
                 cand["display_name"],
                 cand["market"],
@@ -1981,7 +2020,7 @@ if __name__ == "__main__":
                 print(f"مدة الفحص: {(time.time() - started) / 60:.1f} دقيقة")
             except Exception as exc:
                 print(f"Loop error: {exc}")
-            # دورة كل 15 دقيقة تشمل وقت الفحص نفسه
-            time.sleep(max(60, 15 * 60 - (time.time() - started)))
+            # الفحص القادم بعد إغلاق ربع الساعة مباشرة (00 و15 و30 و45)
+            time.sleep(900 - time.time() % 900 + 5)
     else:
         run_scan_once()
