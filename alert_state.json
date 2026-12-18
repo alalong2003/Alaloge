@@ -1,14 +1,4 @@
 {
-  "Spot:ALGOUSDT:breakout": {
-    "timestamp": 1797533743.863892,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 0.1037
-  },
-  "Spot:DODOUSDT:trend": {
-    "timestamp": 1797533752.3794887,
-    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
-    "price": 0.04205
-  },
   "Spot:PROMUSDT:bottom": {
     "timestamp": 1797583232.5676875,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
@@ -18,5 +8,15 @@
     "timestamp": 1797607388.649216,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
     "price": 388.1
+  },
+  "Spot:RWUSDUSDT:breakout": {
+    "timestamp": 1797620650.4916725,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 1.0002
+  },
+  "Spot:ANTBUSDT:retest": {
+    "timestamp": 1797620657.4972308,
+    "setup_type": "إعادة اختبار الاختراق",
+    "price": 144.54
   }
 }
