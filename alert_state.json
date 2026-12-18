@@ -13,5 +13,10 @@
     "timestamp": 1797583232.5676875,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 3.7
+  },
+  "Spot:TSLABUSDT:breakout": {
+    "timestamp": 1797607388.649216,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 388.1
   }
 }
