@@ -1,14 +1,4 @@
 {
-  "Spot:RWUSDUSDT:breakout": {
-    "timestamp": 1797620650.4916725,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 1.0002
-  },
-  "Spot:ANTBUSDT:retest": {
-    "timestamp": 1797620657.4972308,
-    "setup_type": "إعادة اختبار الاختراق",
-    "price": 144.54
-  },
   "Spot:SPCXBUSDT:retest": {
     "timestamp": 1797648204.6615286,
     "setup_type": "إعادة اختبار الاختراق",
