@@ -1,17 +1,1 @@
-{
-  "Spot:SPCXBUSDT:retest": {
-    "timestamp": 1797648204.6615286,
-    "setup_type": "إعادة اختبار الاختراق",
-    "price": 155.99
-  },
-  "Spot:BNBUSDT:breakout": {
-    "timestamp": 1797648211.7327933,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 452.6
-  },
-  "Spot:WBTCUSDT:breakout": {
-    "timestamp": 1797648219.30148,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 46974.04
-  }
-}
+{}
