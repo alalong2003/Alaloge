@@ -8,5 +8,10 @@
     "timestamp": 1797887792.7016885,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.1386
+  },
+  "Spot:FETUSDT:bottom": {
+    "timestamp": 1797890499.838862,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.0786
   }
 }
