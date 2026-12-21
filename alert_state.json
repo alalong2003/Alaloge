@@ -1,14 +1,4 @@
 {
-  "Spot:CFXUSDT:bottom": {
-    "timestamp": 1797797316.3841934,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.02974
-  },
-  "Spot:MUBUSDT:bottom": {
-    "timestamp": 1797797323.2485693,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 800.57
-  },
   "Spot:COINBUSDT:breakout": {
     "timestamp": 1797869567.1001282,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
