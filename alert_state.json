@@ -1,14 +1,4 @@
 {
-  "Spot:ALGOUSDT:breakout": {
-    "timestamp": 1797765217.73782,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 0.1114
-  },
-  "Spot:DODOUSDT:trend": {
-    "timestamp": 1797765224.8358402,
-    "setup_type": "ارتداد من الدعم",
-    "price": 0.04203
-  },
   "Spot:CFXUSDT:bottom": {
     "timestamp": 1797797316.3841934,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
@@ -18,5 +8,10 @@
     "timestamp": 1797797323.2485693,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 800.57
+  },
+  "Spot:COINBUSDT:breakout": {
+    "timestamp": 1797869567.1001282,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 97.82
   }
 }
