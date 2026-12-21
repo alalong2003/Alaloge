@@ -13,5 +13,10 @@
     "timestamp": 1797890499.838862,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.0786
+  },
+  "Spot:ARUSDT:bottom": {
+    "timestamp": 1797892310.6998498,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 2.016
   }
 }
