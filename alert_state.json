@@ -63,5 +63,10 @@
     "timestamp": 1797908598.8990672,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 7.732
+  },
+  "Spot:STXUSDT:bottom": {
+    "timestamp": 1797912097.6740482,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.1851
   }
 }
