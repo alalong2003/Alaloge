@@ -48,5 +48,20 @@
     "timestamp": 1797904898.6746347,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
     "price": 0.01379
+  },
+  "Spot:COINBUSDT:retest": {
+    "timestamp": 1797908518.7023058,
+    "setup_type": "إعادة اختبار الاختراق",
+    "price": 98.31
+  },
+  "Spot:BTCUSDT:bottom": {
+    "timestamp": 1797908591.1284206,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 45463.37
+  },
+  "Spot:LINKUSDT:bottom": {
+    "timestamp": 1797908598.8990672,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 7.732
   }
 }
