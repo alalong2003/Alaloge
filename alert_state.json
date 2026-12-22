@@ -93,5 +93,10 @@
     "timestamp": 1797944543.4843569,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 1.2047
+  },
+  "Spot:BARDUSDT:bottom": {
+    "timestamp": 1797945433.5844734,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.0771
   }
 }
