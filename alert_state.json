@@ -103,5 +103,15 @@
     "timestamp": 1797948141.3946462,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 389.21
+  },
+  "Spot:ZENUSDT:bottom": {
+    "timestamp": 1797955374.484683,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 3.103
+  },
+  "Spot:VIRTUALUSDT:bottom": {
+    "timestamp": 1797955382.157612,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.2857
   }
 }
