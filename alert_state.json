@@ -83,5 +83,10 @@
     "timestamp": 1797935514.1583278,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.2787
+  },
+  "Spot:MONUSDT:bottom": {
+    "timestamp": 1797937303.4139218,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.007475
   }
 }
