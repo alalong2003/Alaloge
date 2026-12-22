@@ -1,9 +1,4 @@
 {
-  "Spot:FETUSDT:bottom": {
-    "timestamp": 1797890499.838862,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.0786
-  },
   "Spot:ARUSDT:bottom": {
     "timestamp": 1797892310.6998498,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
@@ -183,5 +178,10 @@
     "timestamp": 1797976947.0006645,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
     "price": 18.53
+  },
+  "Spot:SPYBUSDT:bottom": {
+    "timestamp": 1797977836.676293,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 729.84
   }
 }
