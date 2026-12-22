@@ -18,5 +18,30 @@
     "timestamp": 1797892310.6998498,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 2.016
+  },
+  "Spot:币安人生USDT:retest": {
+    "timestamp": 1797897724.5890799,
+    "setup_type": "إعادة اختبار الاختراق",
+    "price": 0.516
+  },
+  "Spot:CRVUSDT:bottom": {
+    "timestamp": 1797897732.810245,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.1292
+  },
+  "Spot:XAUTUSDT:bottom": {
+    "timestamp": 1797897739.10156,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 3609.5
+  },
+  "Spot:XPLUSDT:bottom": {
+    "timestamp": 1797897748.8032973,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.02318
+  },
+  "Spot:XLMUSDT:bottom": {
+    "timestamp": 1797897763.5702088,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.1113
   }
 }
