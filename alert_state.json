@@ -68,5 +68,10 @@
     "timestamp": 1797912097.6740482,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.1851
+  },
+  "Spot:REUSDT:bottom": {
+    "timestamp": 1797915705.3862808,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.1404
   }
 }
