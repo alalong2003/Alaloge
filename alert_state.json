@@ -43,5 +43,10 @@
     "timestamp": 1797897763.5702088,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.1113
+  },
+  "Spot:BMTUSDT:breakout": {
+    "timestamp": 1797904898.6746347,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.01379
   }
 }
