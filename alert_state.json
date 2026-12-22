@@ -125,9 +125,9 @@
     "price": 125.15
   },
   "Spot:LDOUSDT:bottom": {
-    "timestamp": 1797967907.1474314,
+    "timestamp": 1797974206.0991242,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.1958
+    "price": 0.2011
   },
   "Spot:HBARUSDT:bottom": {
     "timestamp": 1797969723.3696618,
@@ -153,5 +153,20 @@
     "timestamp": 1797973337.933902,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 1.529
+  },
+  "Spot:TQQQBUSDT:bottom": {
+    "timestamp": 1797974231.1679244,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 52.25
+  },
+  "Spot:QQQBUSDT:bottom": {
+    "timestamp": 1797974238.5254097,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 670.36
+  },
+  "Spot:AMDBUSDT:bottom": {
+    "timestamp": 1797974247.0258167,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 475.87
   }
 }
