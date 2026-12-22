@@ -25,9 +25,9 @@
     "price": 0.1303
   },
   "Spot:XAUTUSDT:bottom": {
-    "timestamp": 1797897739.10156,
+    "timestamp": 1797969716.455592,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 3609.5
+    "price": 3582.19
   },
   "Spot:XPLUSDT:bottom": {
     "timestamp": 1797897748.8032973,
@@ -128,5 +128,10 @@
     "timestamp": 1797967907.1474314,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.1958
+  },
+  "Spot:HBARUSDT:bottom": {
+    "timestamp": 1797969723.3696618,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.04474
   }
 }
