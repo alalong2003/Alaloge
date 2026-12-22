@@ -108,5 +108,10 @@
     "timestamp": 1797955382.157612,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.2857
+  },
+  "Spot:KITEUSDT:bottom": {
+    "timestamp": 1797956206.4681935,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.0578
   }
 }
