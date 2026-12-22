@@ -163,5 +163,25 @@
     "timestamp": 1797974247.0258167,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 475.87
+  },
+  "Spot:牛来USDT:breakout": {
+    "timestamp": 1797976916.9660733,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.03765
+  },
+  "Spot:XRPUSDT:breakout": {
+    "timestamp": 1797976926.0171866,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.7851
+  },
+  "Spot:PEPEUSDT:breakout": {
+    "timestamp": 1797976932.755889,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 4.09e-06
+  },
+  "Spot:GIGGLEUSDT:breakout": {
+    "timestamp": 1797976947.0006645,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 18.53
   }
 }
