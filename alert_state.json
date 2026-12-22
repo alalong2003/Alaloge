@@ -118,5 +118,10 @@
     "timestamp": 1797957996.9443266,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 770.53
+  },
+  "Spot:SKHYBUSDT:bottom": {
+    "timestamp": 1797958921.215604,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 124.64
   }
 }
