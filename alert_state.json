@@ -123,5 +123,10 @@
     "timestamp": 1797958921.215604,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 124.64
+  },
+  "Spot:LDOUSDT:bottom": {
+    "timestamp": 1797967907.1474314,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.1958
   }
 }
