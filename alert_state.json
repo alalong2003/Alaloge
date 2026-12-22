@@ -1,9 +1,4 @@
 {
-  "Spot:COINBUSDT:breakout": {
-    "timestamp": 1797869567.1001282,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 97.82
-  },
   "Spot:JTOUSDT:bottom": {
     "timestamp": 1797887792.7016885,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
