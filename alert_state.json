@@ -133,5 +133,10 @@
     "timestamp": 1797969723.3696618,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.04474
+  },
+  "Spot:CRWVBUSDT:bottom": {
+    "timestamp": 1797972395.0884273,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 52.15
   }
 }
