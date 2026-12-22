@@ -115,14 +115,14 @@
     "price": 0.0578
   },
   "Spot:MUBUSDT:bottom": {
-    "timestamp": 1797957996.9443266,
+    "timestamp": 1797973352.2852876,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 770.53
+    "price": 772.42
   },
   "Spot:SKHYBUSDT:bottom": {
-    "timestamp": 1797958921.215604,
+    "timestamp": 1797973344.5300999,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 124.64
+    "price": 125.15
   },
   "Spot:LDOUSDT:bottom": {
     "timestamp": 1797967907.1474314,
@@ -138,5 +138,20 @@
     "timestamp": 1797972395.0884273,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 52.15
+  },
+  "Spot:DOGEUSDT:breakout": {
+    "timestamp": 1797973323.6004748,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.05029
+  },
+  "Spot:CRVUSDT:breakout": {
+    "timestamp": 1797973330.7930634,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.1344
+  },
+  "Spot:MORPHOUSDT:bottom": {
+    "timestamp": 1797973337.933902,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 1.529
   }
 }
