@@ -1,9 +1,4 @@
 {
-  "Spot:ARUSDT:bottom": {
-    "timestamp": 1797892310.6998498,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 2.016
-  },
   "Spot:币安人生USDT:retest": {
     "timestamp": 1797897724.5890799,
     "setup_type": "إعادة اختبار الاختراق",
