@@ -138,5 +138,10 @@
     "timestamp": 1797998501.2691684,
     "setup_type": "كسر دعم كاذب",
     "price": 0.1475
+  },
+  "Spot:KAITOUSDT:breakout": {
+    "timestamp": 1798002125.096021,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.1123
   }
 }
