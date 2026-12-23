@@ -143,5 +143,10 @@
     "timestamp": 1798039910.5476396,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
     "price": 158.2
+  },
+  "Spot:SAPIENUSDT:trend": {
+    "timestamp": 1798041753.0411377,
+    "setup_type": "كسر دعم كاذب",
+    "price": 0.04173
   }
 }
