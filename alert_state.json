@@ -9,11 +9,6 @@
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 670.68
   },
-  "Spot:SPYBUSDT:bottom": {
-    "timestamp": 1797977836.676293,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 729.84
-  },
   "Spot:MMTUSDT:trend": {
     "timestamp": 1797998501.2691684,
     "setup_type": "كسر دعم كاذب",
