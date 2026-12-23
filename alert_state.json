@@ -130,9 +130,9 @@
     "price": 158.2
   },
   "Spot:SAPIENUSDT:trend": {
-    "timestamp": 1798041753.0411377,
-    "setup_type": "كسر دعم كاذب",
-    "price": 0.04173
+    "timestamp": 1798056118.9871402,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 0.0422
   },
   "Spot:AVGOBUSDT:trend": {
     "timestamp": 1798042617.7159655,
