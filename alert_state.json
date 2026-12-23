@@ -118,5 +118,15 @@
     "timestamp": 1798059701.597489,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 394.53
+  },
+  "Spot:SPKUSDT:trend": {
+    "timestamp": 1798060580.7029142,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 0.015632
+  },
+  "Spot:SPKUSDT:breakout": {
+    "timestamp": 1798060590.0105705,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.015629
   }
 }
