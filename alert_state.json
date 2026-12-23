@@ -14,11 +14,6 @@
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.2011
   },
-  "Spot:CRWVBUSDT:bottom": {
-    "timestamp": 1797972395.0884273,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 52.15
-  },
   "Spot:DOGEUSDT:breakout": {
     "timestamp": 1797973323.6004748,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
@@ -143,5 +138,10 @@
     "timestamp": 1798055201.0996287,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 68.83
+  },
+  "Spot:TSLABUSDT:trend": {
+    "timestamp": 1798059701.597489,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 394.53
   }
 }
