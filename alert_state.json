@@ -138,5 +138,10 @@
     "timestamp": 1798042617.7159655,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 394.8
+  },
+  "Spot:TSMBUSDT:bottom": {
+    "timestamp": 1798045322.0426657,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 345.09
   }
 }
