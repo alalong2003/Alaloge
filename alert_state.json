@@ -4,11 +4,6 @@
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 3582.19
   },
-  "Spot:MONUSDT:bottom": {
-    "timestamp": 1797937303.4139218,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.007475
-  },
   "Spot:RAYUSDT:bottom": {
     "timestamp": 1797944543.4843569,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
