@@ -4,11 +4,6 @@
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 3582.19
   },
-  "Spot:REUSDT:bottom": {
-    "timestamp": 1797915705.3862808,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.1404
-  },
   "Spot:SOXSBUSDT:breakout": {
     "timestamp": 1797919293.815135,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
