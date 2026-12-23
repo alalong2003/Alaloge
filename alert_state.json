@@ -4,16 +4,6 @@
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 3582.19
   },
-  "Spot:ZENUSDT:bottom": {
-    "timestamp": 1797955374.484683,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 3.103
-  },
-  "Spot:VIRTUALUSDT:bottom": {
-    "timestamp": 1797955382.157612,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.2857
-  },
   "Spot:KITEUSDT:bottom": {
     "timestamp": 1797956206.4681935,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
@@ -135,9 +125,9 @@
     "price": 0.02508272
   },
   "Spot:SPCXBUSDT:trend": {
-    "timestamp": 1798039065.1131306,
-    "setup_type": "اختراق وإعادة اختبار خط الاتجاه الهابط",
-    "price": 158.41
+    "timestamp": 1798042610.963198,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 158.74
   },
   "Spot:SPCXBUSDT:breakout": {
     "timestamp": 1798039910.5476396,
@@ -148,5 +138,10 @@
     "timestamp": 1798041753.0411377,
     "setup_type": "كسر دعم كاذب",
     "price": 0.04173
+  },
+  "Spot:AVGOBUSDT:trend": {
+    "timestamp": 1798042617.7159655,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 394.8
   }
 }
