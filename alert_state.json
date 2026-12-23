@@ -4,11 +4,6 @@
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 3582.19
   },
-  "Spot:RAYUSDT:bottom": {
-    "timestamp": 1797944543.4843569,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 1.2047
-  },
   "Spot:BARDUSDT:bottom": {
     "timestamp": 1797945433.5844734,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
@@ -138,5 +133,10 @@
     "timestamp": 1798014527.5349684,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.192
+  },
+  "Spot:JSTUSDT:trend": {
+    "timestamp": 1798031790.3458762,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 0.16961
   }
 }
