@@ -1,9 +1,4 @@
 {
-  "Spot:XAUTUSDT:bottom": {
-    "timestamp": 1797969716.455592,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 3582.19
-  },
   "Spot:MUBUSDT:bottom": {
     "timestamp": 1797973352.2852876,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
@@ -18,11 +13,6 @@
     "timestamp": 1797974206.0991242,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.2011
-  },
-  "Spot:HBARUSDT:bottom": {
-    "timestamp": 1797969723.3696618,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.04474
   },
   "Spot:CRWVBUSDT:bottom": {
     "timestamp": 1797972395.0884273,
