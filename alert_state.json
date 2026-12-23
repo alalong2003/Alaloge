@@ -9,11 +9,6 @@
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 3582.19
   },
-  "Spot:BMTUSDT:breakout": {
-    "timestamp": 1797904898.6746347,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 0.01379
-  },
   "Spot:COINBUSDT:retest": {
     "timestamp": 1797908518.7023058,
     "setup_type": "إعادة اختبار الاختراق",
