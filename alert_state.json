@@ -1,9 +1,4 @@
 {
-  "Spot:LDOUSDT:bottom": {
-    "timestamp": 1797974206.0991242,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.2011
-  },
   "Spot:TQQQBUSDT:bottom": {
     "timestamp": 1797987705.9316387,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
@@ -13,11 +8,6 @@
     "timestamp": 1797987714.1217408,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 670.68
-  },
-  "Spot:AMDBUSDT:bottom": {
-    "timestamp": 1797974247.0258167,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 475.87
   },
   "Spot:牛来USDT:breakout": {
     "timestamp": 1797976916.9660733,
