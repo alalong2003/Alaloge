@@ -125,14 +125,14 @@
     "price": 1.529
   },
   "Spot:TQQQBUSDT:bottom": {
-    "timestamp": 1797974231.1679244,
+    "timestamp": 1797987705.9316387,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 52.25
+    "price": 52.29
   },
   "Spot:QQQBUSDT:bottom": {
-    "timestamp": 1797974238.5254097,
+    "timestamp": 1797987714.1217408,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 670.36
+    "price": 670.68
   },
   "Spot:AMDBUSDT:bottom": {
     "timestamp": 1797974247.0258167,
