@@ -148,5 +148,10 @@
     "timestamp": 1798047106.345288,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 160.51
+  },
+  "Spot:HYPEUSDT:trend": {
+    "timestamp": 1798055201.0996287,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 68.83
   }
 }
