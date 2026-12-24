@@ -9,11 +9,6 @@
     "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
     "price": 0.1089
   },
-  "Spot:JSTUSDT:trend": {
-    "timestamp": 1798031790.3458762,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.16961
-  },
   "Alpha:ALPHA_349USDT:breakout": {
     "timestamp": 1798038998.6253211,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
