@@ -103,5 +103,10 @@
     "timestamp": 1798099376.5609956,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.02845
+  },
+  "Spot:INJUSDT:breakout": {
+    "timestamp": 1798102920.8068035,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 5.274
   }
 }
