@@ -115,9 +115,9 @@
     "price": 142.95
   },
   "Spot:CRWVBUSDT:trend": {
-    "timestamp": 1798124545.2672932,
-    "setup_type": "كسر دعم كاذب",
-    "price": 56.71
+    "timestamp": 1798131705.884691,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 57.79
   },
   "Spot:NBISBUSDT:breakout": {
     "timestamp": 1798124553.309999,
