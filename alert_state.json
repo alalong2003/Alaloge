@@ -110,9 +110,9 @@
     "price": 0.05848
   },
   "Spot:ENAUSDT:trend": {
-    "timestamp": 1798113714.7271008,
+    "timestamp": 1798125387.1014066,
     "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.1339
+    "price": 0.1323
   },
   "Spot:QQQBUSDT:breakout": {
     "timestamp": 1798124531.4218097,
@@ -138,5 +138,10 @@
     "timestamp": 1798124580.2643576,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
     "price": 56.79
+  },
+  "Spot:XRPUSDT:breakout": {
+    "timestamp": 1798125427.7692993,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.8149
   }
 }
