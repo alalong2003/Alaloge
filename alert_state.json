@@ -24,11 +24,6 @@
     "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
     "price": 399.75
   },
-  "Spot:TSMBUSDT:bottom": {
-    "timestamp": 1798045322.0426657,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 345.09
-  },
   "Spot:MRVLBUSDT:bottom": {
     "timestamp": 1798047106.345288,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
