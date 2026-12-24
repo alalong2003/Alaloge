@@ -14,11 +14,6 @@
     "setup_type": "ارتداد من الدعم",
     "price": 156.8
   },
-  "Spot:SPCXBUSDT:breakout": {
-    "timestamp": 1798039910.5476396,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 158.2
-  },
   "Spot:SAPIENUSDT:trend": {
     "timestamp": 1798056118.9871402,
     "setup_type": "اختراق مقاومة حقيقي",
@@ -138,5 +133,10 @@
     "timestamp": 1798125427.7692993,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
     "price": 0.8149
+  },
+  "Spot:CHIPUSDT:breakout": {
+    "timestamp": 1798127198.3934767,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.01858
   }
 }
