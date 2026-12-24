@@ -118,5 +118,10 @@
     "timestamp": 1798149710.120206,
     "setup_type": "إعادة اختبار الاختراق",
     "price": 0.1061
+  },
+  "Spot:CRWVBUSDT:retest": {
+    "timestamp": 1798151504.5606763,
+    "setup_type": "إعادة اختبار الاختراق",
+    "price": 56.89
   }
 }
