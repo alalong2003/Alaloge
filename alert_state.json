@@ -88,5 +88,10 @@
     "timestamp": 1798063340.6839974,
     "setup_type": "كسر دعم كاذب",
     "price": 290.4
+  },
+  "Spot:QQQBUSDT:trend": {
+    "timestamp": 1798078607.5908804,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 677.44
   }
 }
