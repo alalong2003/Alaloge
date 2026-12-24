@@ -98,5 +98,10 @@
     "timestamp": 1798092994.4523015,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 485.29
+  },
+  "Spot:SENTUSDT:breakout": {
+    "timestamp": 1798095708.4432847,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.02766
   }
 }
