@@ -24,11 +24,6 @@
     "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
     "price": 399.75
   },
-  "Spot:MRVLBUSDT:bottom": {
-    "timestamp": 1798047106.345288,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 160.51
-  },
   "Spot:HYPEUSDT:trend": {
     "timestamp": 1798085800.6013463,
     "setup_type": "ارتداد من الدعم",
@@ -138,5 +133,10 @@
     "timestamp": 1798129912.797147,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
     "price": 0.0688
+  },
+  "Spot:DODOUSDT:bottom": {
+    "timestamp": 1798134411.846649,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.0363
   }
 }
