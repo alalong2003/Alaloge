@@ -9,11 +9,6 @@
     "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
     "price": 0.1089
   },
-  "Spot:AXTIBUSDT:bottom": {
-    "timestamp": 1798012904.5152054,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 34.75
-  },
   "Spot:ALLOUSDT:trend": {
     "timestamp": 1798014527.5349684,
     "setup_type": "اختراق مقاومة حقيقي",
