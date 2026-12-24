@@ -24,16 +24,6 @@
     "setup_type": "ارتداد من الدعم",
     "price": 68.43
   },
-  "Spot:SPKUSDT:trend": {
-    "timestamp": 1798060580.7029142,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.015632
-  },
-  "Spot:SPKUSDT:breakout": {
-    "timestamp": 1798060590.0105705,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 0.015629
-  },
   "Spot:GOOGLBUSDT:trend": {
     "timestamp": 1798063340.6839974,
     "setup_type": "كسر دعم كاذب",
