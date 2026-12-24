@@ -1,8 +1,8 @@
 {
   "Spot:MMTUSDT:trend": {
-    "timestamp": 1798072302.7795992,
-    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
-    "price": 0.1503
+    "timestamp": 1798081315.9646292,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 0.1524
   },
   "Spot:KAITOUSDT:breakout": {
     "timestamp": 1798002125.096021,
@@ -35,9 +35,9 @@
     "price": 0.02508272
   },
   "Spot:SPCXBUSDT:trend": {
-    "timestamp": 1798042610.963198,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 158.74
+    "timestamp": 1798081302.6480196,
+    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
+    "price": 156.33
   },
   "Spot:SPCXBUSDT:breakout": {
     "timestamp": 1798039910.5476396,
@@ -50,9 +50,9 @@
     "price": 0.0422
   },
   "Spot:AVGOBUSDT:trend": {
-    "timestamp": 1798042617.7159655,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 394.8
+    "timestamp": 1798081295.5222774,
+    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
+    "price": 399.75
   },
   "Spot:TSMBUSDT:bottom": {
     "timestamp": 1798045322.0426657,
@@ -93,5 +93,10 @@
     "timestamp": 1798078607.5908804,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 677.44
+  },
+  "Alpha:ALPHA_191USDT:trend": {
+    "timestamp": 1798081308.8832521,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 0.03767072
   }
 }
