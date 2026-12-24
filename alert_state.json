@@ -10,9 +10,9 @@
     "price": 670.68
   },
   "Spot:MMTUSDT:trend": {
-    "timestamp": 1797998501.2691684,
-    "setup_type": "كسر دعم كاذب",
-    "price": 0.1475
+    "timestamp": 1798072302.7795992,
+    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
+    "price": 0.1503
   },
   "Spot:KAITOUSDT:breakout": {
     "timestamp": 1798002125.096021,
