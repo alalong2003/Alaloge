@@ -93,5 +93,10 @@
     "timestamp": 1798081308.8832521,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.03767072
+  },
+  "Spot:AMDBUSDT:trend": {
+    "timestamp": 1798092994.4523015,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 485.29
   }
 }
