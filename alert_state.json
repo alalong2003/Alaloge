@@ -1,9 +1,4 @@
 {
-  "Spot:TQQQBUSDT:trend": {
-    "timestamp": 1798121788.0043344,
-    "setup_type": "ارتداد من الدعم",
-    "price": 54.26
-  },
   "Spot:ENAUSDT:trend": {
     "timestamp": 1798125387.1014066,
     "setup_type": "اختراق مقاومة حقيقي",
