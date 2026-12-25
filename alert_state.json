@@ -75,9 +75,9 @@
     "price": 19.58
   },
   "Spot:MEGAUSDT:bottom": {
-    "timestamp": 1798192920.9688714,
+    "timestamp": 1798204616.4481397,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.03694
+    "price": 0.03716
   },
   "Spot:AEROUSDT:breakout": {
     "timestamp": 1798196505.5533245,
