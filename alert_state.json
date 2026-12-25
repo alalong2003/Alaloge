@@ -1,9 +1,4 @@
 {
-  "Spot:CRWVBUSDT:retest": {
-    "timestamp": 1798151504.5606763,
-    "setup_type": "إعادة اختبار الاختراق",
-    "price": 56.89
-  },
   "Spot:PUMPUSDT:trend": {
     "timestamp": 1798160505.6526217,
     "setup_type": "اختراق مقاومة حقيقي",
