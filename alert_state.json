@@ -83,5 +83,15 @@
     "timestamp": 1798160505.6526217,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.003223
+  },
+  "Spot:GIGGLEUSDT:breakout": {
+    "timestamp": 1798192914.1308885,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 19.58
+  },
+  "Spot:MEGAUSDT:bottom": {
+    "timestamp": 1798192920.9688714,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.03694
   }
 }
