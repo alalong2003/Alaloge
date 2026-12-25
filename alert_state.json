@@ -4,11 +4,6 @@
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 57.79
   },
-  "Spot:BERAUSDT:breakout": {
-    "timestamp": 1798129912.797147,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 0.0688
-  },
   "Spot:DODOUSDT:bottom": {
     "timestamp": 1798134411.846649,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
