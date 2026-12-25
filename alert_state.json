@@ -19,11 +19,6 @@
     "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
     "price": 0.02863
   },
-  "Spot:INJUSDT:breakout": {
-    "timestamp": 1798102920.8068035,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 5.274
-  },
   "Spot:STRKUSDT:trend": {
     "timestamp": 1798108299.2542756,
     "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
