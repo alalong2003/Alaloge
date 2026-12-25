@@ -1,9 +1,4 @@
 {
-  "Spot:CRWVBUSDT:trend": {
-    "timestamp": 1798131705.884691,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 57.79
-  },
   "Spot:DODOUSDT:bottom": {
     "timestamp": 1798134411.846649,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
