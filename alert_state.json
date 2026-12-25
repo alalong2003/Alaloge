@@ -1,18 +1,8 @@
 {
-  "Spot:ENAUSDT:trend": {
-    "timestamp": 1798125387.1014066,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.1323
-  },
   "Spot:CRWVBUSDT:trend": {
     "timestamp": 1798131705.884691,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 57.79
-  },
-  "Spot:XRPUSDT:breakout": {
-    "timestamp": 1798125427.7692993,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 0.8149
   },
   "Spot:CHIPUSDT:breakout": {
     "timestamp": 1798127198.3934767,
