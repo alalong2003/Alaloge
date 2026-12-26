@@ -43,5 +43,15 @@
     "timestamp": 1798250514.390894,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 99.02
+  },
+  "Spot:WUSDT:breakout": {
+    "timestamp": 1798261873.3588474,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.00658
+  },
+  "Spot:ERAUSDT:bottom": {
+    "timestamp": 1798261884.0061996,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.0484
   }
 }
