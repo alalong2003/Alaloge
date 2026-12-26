@@ -58,5 +58,15 @@
     "timestamp": 1798286491.3981326,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.54
+  },
+  "Spot:CRVUSDT:breakout": {
+    "timestamp": 1798293690.4707618,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.1422
+  },
+  "Spot:ZAMAUSDT:bottom": {
+    "timestamp": 1798293712.8462722,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.0301
   }
 }
