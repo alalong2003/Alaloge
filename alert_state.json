@@ -33,5 +33,10 @@
     "timestamp": 1798243292.0096912,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.0715
+  },
+  "Spot:SAPIENUSDT:trend": {
+    "timestamp": 1798246913.4756792,
+    "setup_type": "ارتداد من الدعم",
+    "price": 0.04678
   }
 }
