@@ -28,5 +28,10 @@
     "timestamp": 1798241482.6402886,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.00791
+  },
+  "Spot:EIGENUSDT:bottom": {
+    "timestamp": 1798243292.0096912,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.0715
   }
 }
