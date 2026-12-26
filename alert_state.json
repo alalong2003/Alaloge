@@ -1,9 +1,4 @@
 {
-  "Spot:RAYUSDT:retest": {
-    "timestamp": 1798210909.418661,
-    "setup_type": "إعادة اختبار الاختراق",
-    "price": 1.3642
-  },
   "Spot:RESOLVUSDT:bottom": {
     "timestamp": 1798241482.6402886,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
