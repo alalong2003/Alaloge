@@ -1,9 +1,4 @@
 {
-  "Spot:GIGGLEUSDT:breakout": {
-    "timestamp": 1798192914.1308885,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 19.58
-  },
   "Spot:MEGAUSDT:bottom": {
     "timestamp": 1798204616.4481397,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
