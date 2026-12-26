@@ -58,5 +58,10 @@
     "timestamp": 1798275691.861942,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 392.11
+  },
+  "Spot:DOTUSDT:bottom": {
+    "timestamp": 1798286491.3981326,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.54
   }
 }
