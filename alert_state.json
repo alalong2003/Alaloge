@@ -83,5 +83,10 @@
     "timestamp": 1798315872.2338545,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.04026
+  },
+  "Spot:SENTUSDT:bottom": {
+    "timestamp": 1798318905.3939886,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.02754
   }
 }
