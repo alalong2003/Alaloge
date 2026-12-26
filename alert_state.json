@@ -78,5 +78,10 @@
     "timestamp": 1798315305.1505616,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.3455
+  },
+  "Spot:FFUSDT:bottom": {
+    "timestamp": 1798315872.2338545,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.04026
   }
 }
