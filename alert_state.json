@@ -63,5 +63,10 @@
     "timestamp": 1798272672.949115,
     "setup_type": "كسر دعم كاذب",
     "price": 0.0795
+  },
+  "Spot:TSLABUSDT:trend": {
+    "timestamp": 1798275691.861942,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 392.11
   }
 }
