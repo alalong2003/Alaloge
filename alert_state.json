@@ -63,5 +63,10 @@
     "timestamp": 1798293712.8462722,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.0301
+  },
+  "Spot:PENGUUSDT:bottom": {
+    "timestamp": 1798300891.5847714,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.003302
   }
 }
