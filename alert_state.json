@@ -68,5 +68,10 @@
     "timestamp": 1798300891.5847714,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.003302
+  },
+  "Spot:QQQBUSDT:trend": {
+    "timestamp": 1798304504.976009,
+    "setup_type": "ارتداد من الدعم",
+    "price": 679.28
   }
 }
