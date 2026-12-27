@@ -68,5 +68,10 @@
     "timestamp": 1798344095.67781,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 3.588e-05
+  },
+  "Spot:STRKUSDT:breakout": {
+    "timestamp": 1798354892.1454573,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.06684
   }
 }
