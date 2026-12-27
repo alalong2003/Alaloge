@@ -68,5 +68,10 @@
     "timestamp": 1798362677.7708101,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.1443
+  },
+  "Spot:PUMPUSDT:trend": {
+    "timestamp": 1798394492.4057817,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 0.00347
   }
 }
