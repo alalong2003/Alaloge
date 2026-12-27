@@ -73,5 +73,10 @@
     "timestamp": 1798394492.4057817,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.00347
+  },
+  "Spot:MONUSDT:breakout": {
+    "timestamp": 1798398116.2692633,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.009327
   }
 }
