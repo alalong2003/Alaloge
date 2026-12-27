@@ -1,9 +1,4 @@
 {
-  "Spot:SENTUSDT:bottom": {
-    "timestamp": 1798318905.3939886,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.02754
-  },
   "Spot:API3USDT:breakout": {
     "timestamp": 1798337470.3208485,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
