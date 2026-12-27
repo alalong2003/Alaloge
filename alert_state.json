@@ -70,9 +70,9 @@
     "price": 0.1574
   },
   "Spot:SENTUSDT:trend": {
-    "timestamp": 1798341676.7872088,
-    "setup_type": "ارتداد من الدعم",
-    "price": 0.0277
+    "timestamp": 1798345891.530992,
+    "setup_type": "اختراق وإعادة اختبار خط الاتجاه الهابط",
+    "price": 0.02771
   },
   "Spot:LUNCUSDT:bottom": {
     "timestamp": 1798344095.67781,
