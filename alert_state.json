@@ -73,5 +73,15 @@
     "timestamp": 1798354892.1454573,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
     "price": 0.06684
+  },
+  "Spot:EULUSDT:breakout": {
+    "timestamp": 1798355474.4331832,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.719
+  },
+  "Spot:APEUSDT:bottom": {
+    "timestamp": 1798355512.6036382,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.0488
   }
 }
