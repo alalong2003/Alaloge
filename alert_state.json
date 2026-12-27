@@ -83,5 +83,15 @@
     "timestamp": 1798355512.6036382,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.0488
+  },
+  "Spot:ETHFIUSDT:bottom": {
+    "timestamp": 1798358488.1006367,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.3465
+  },
+  "Spot:SUIUSDT:bottom": {
+    "timestamp": 1798358495.7372644,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.573
   }
 }
