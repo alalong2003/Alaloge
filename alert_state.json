@@ -68,5 +68,15 @@
     "timestamp": 1798401703.7954268,
     "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
     "price": 0.3691
+  },
+  "Spot:KORUBUSDT:breakout": {
+    "timestamp": 1798408903.8631973,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 6.65
+  },
+  "Spot:SNDKBUSDT:breakout": {
+    "timestamp": 1798408912.4063828,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 88.22
   }
 }
