@@ -85,9 +85,9 @@
     "price": 4.695
   },
   "Spot:ENAUSDT:trend": {
-    "timestamp": 1798362130.9266276,
-    "setup_type": "كسر دعم كاذب",
-    "price": 0.13
+    "timestamp": 1798366878.7476542,
+    "setup_type": "اختراق وإعادة اختبار خط الاتجاه الهابط",
+    "price": 0.1304
   },
   "Spot:MMTUSDT:bottom": {
     "timestamp": 1798362677.7708101,
