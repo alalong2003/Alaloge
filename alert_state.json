@@ -55,9 +55,9 @@
     "price": 0.1443
   },
   "Spot:PUMPUSDT:trend": {
-    "timestamp": 1798394492.4057817,
+    "timestamp": 1798407087.9248543,
     "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.00347
+    "price": 0.003422
   },
   "Spot:MONUSDT:breakout": {
     "timestamp": 1798398116.2692633,
