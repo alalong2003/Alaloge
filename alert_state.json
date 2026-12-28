@@ -48,5 +48,25 @@
     "timestamp": 1798448780.1455188,
     "setup_type": "اختراق خط الاتجاه الهابط",
     "price": 347.68
+  },
+  "Spot:DOTUSDT:bottom": {
+    "timestamp": 1798459302.4561284,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.518
+  },
+  "Spot:XPLUSDT:bottom": {
+    "timestamp": 1798459319.0147064,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.02309
+  },
+  "Spot:LUNCUSDT:bottom": {
+    "timestamp": 1798459331.1891558,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 3.45e-05
+  },
+  "Spot:ENAUSDT:bottom": {
+    "timestamp": 1798459339.4709704,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.1215
   }
 }
