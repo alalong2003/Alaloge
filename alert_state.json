@@ -1,9 +1,4 @@
 {
-  "Spot:SENTUSDT:trend": {
-    "timestamp": 1798369282.2380364,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.02874
-  },
   "Spot:ETHFIUSDT:bottom": {
     "timestamp": 1798372913.101211,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
