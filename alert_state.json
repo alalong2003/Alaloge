@@ -9,11 +9,6 @@
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.3484
   },
-  "Spot:ENAUSDT:trend": {
-    "timestamp": 1798366878.7476542,
-    "setup_type": "اختراق وإعادة اختبار خط الاتجاه الهابط",
-    "price": 0.1304
-  },
   "Spot:PUMPUSDT:trend": {
     "timestamp": 1798407087.9248543,
     "setup_type": "اختراق مقاومة حقيقي",
