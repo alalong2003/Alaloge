@@ -153,5 +153,25 @@
     "timestamp": 1798495379.791177,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.2847
+  },
+  "Spot:GRAMUSDT:bottom": {
+    "timestamp": 1798498917.7699788,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.705
+  },
+  "Spot:AAVEUSDT:bottom": {
+    "timestamp": 1798498924.9369702,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 93.04
+  },
+  "Spot:ASTERUSDT:bottom": {
+    "timestamp": 1798498931.7785122,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.3924
+  },
+  "Spot:SAPIENUSDT:bottom": {
+    "timestamp": 1798498938.6463714,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.0403
   }
 }
