@@ -1,9 +1,4 @@
 {
-  "Spot:ETHFIUSDT:bottom": {
-    "timestamp": 1798372913.101211,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.3484
-  },
   "Spot:PUMPUSDT:trend": {
     "timestamp": 1798407087.9248543,
     "setup_type": "اختراق مقاومة حقيقي",
