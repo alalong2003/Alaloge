@@ -9,11 +9,6 @@
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.3484
   },
-  "Spot:SUIUSDT:bottom": {
-    "timestamp": 1798358495.7372644,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.573
-  },
   "Spot:UNIUSDT:breakout": {
     "timestamp": 1798362106.5477126,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
