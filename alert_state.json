@@ -115,9 +115,9 @@
     "price": 13.12
   },
   "Spot:BMNRBUSDT:bottom": {
-    "timestamp": 1798467098.1309981,
+    "timestamp": 1798488116.9255006,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 13.24
+    "price": 13.42
   },
   "Spot:INTWBUSDT:bottom": {
     "timestamp": 1798468606.6199694,
@@ -143,5 +143,15 @@
     "timestamp": 1798482392.1540906,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
     "price": 0.00546
+  },
+  "Spot:TRUMPUSDT:bottom": {
+    "timestamp": 1798488104.4359765,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.735
+  },
+  "Spot:CBRSBUSDT:bottom": {
+    "timestamp": 1798488109.387472,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 122.43
   }
 }
