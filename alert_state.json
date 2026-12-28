@@ -4,11 +4,6 @@
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.02874
   },
-  "Spot:STRKUSDT:breakout": {
-    "timestamp": 1798354892.1454573,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 0.06684
-  },
   "Spot:EULUSDT:breakout": {
     "timestamp": 1798355474.4331832,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
