@@ -1,9 +1,4 @@
 {
-  "Spot:API3USDT:breakout": {
-    "timestamp": 1798337470.3208485,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 0.1574
-  },
   "Spot:SENTUSDT:trend": {
     "timestamp": 1798369282.2380364,
     "setup_type": "اختراق مقاومة حقيقي",
