@@ -138,5 +138,10 @@
     "timestamp": 1798470172.8609078,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.933
+  },
+  "Spot:AAOIBUSDT:bottom": {
+    "timestamp": 1798473756.233988,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 31.38
   }
 }
