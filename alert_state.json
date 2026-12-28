@@ -83,5 +83,10 @@
     "timestamp": 1798419705.873549,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.1131
+  },
+  "Alpha:ALPHA_451USDT:retest": {
+    "timestamp": 1798421498.8700454,
+    "setup_type": "إعادة اختبار الاختراق",
+    "price": 0.04733409
   }
 }
