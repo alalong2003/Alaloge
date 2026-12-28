@@ -63,5 +63,15 @@
     "timestamp": 1798459339.4709704,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.1215
+  },
+  "Spot:ZAMAUSDT:bottom": {
+    "timestamp": 1798462914.6008615,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.02833
+  },
+  "Spot:CAKEUSDT:bottom": {
+    "timestamp": 1798462921.3326352,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 1.503
   }
 }
