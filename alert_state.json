@@ -63,5 +63,10 @@
     "timestamp": 1798421498.8700454,
     "setup_type": "إعادة اختبار الاختراق",
     "price": 0.04733409
+  },
+  "Spot:SOXSBUSDT:breakout": {
+    "timestamp": 1798444901.4609373,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 40.29
   }
 }
