@@ -24,16 +24,6 @@
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 13.47
   },
-  "Spot:PENGUUSDT:bottom": {
-    "timestamp": 1798470167.2626386,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.003149
-  },
-  "Spot:PENDLEUSDT:bottom": {
-    "timestamp": 1798470172.8609078,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.933
-  },
   "Spot:AAOIBUSDT:bottom": {
     "timestamp": 1798473756.233988,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
@@ -203,5 +193,10 @@
     "timestamp": 1798555878.576059,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
     "price": 0.18062
+  },
+  "Spot:ASTSBUSDT:breakout": {
+    "timestamp": 1798556794.3198037,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 28.22
   }
 }
