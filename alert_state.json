@@ -258,5 +258,10 @@
     "timestamp": 1798516967.985883,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
     "price": 4.825
+  },
+  "Spot:VIRTUALUSDT:bottom": {
+    "timestamp": 1798517197.1451895,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.3121
   }
 }
