@@ -145,9 +145,9 @@
     "price": 0.2847
   },
   "Spot:GRAMUSDT:bottom": {
-    "timestamp": 1798498917.7699788,
+    "timestamp": 1798510012.8412218,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.705
+    "price": 0.707
   },
   "Spot:AAVEUSDT:bottom": {
     "timestamp": 1798498924.9369702,
@@ -223,5 +223,10 @@
     "timestamp": 1798509759.5333102,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.02404
+  },
+  "Spot:ALGOUSDT:trend": {
+    "timestamp": 1798510019.9574063,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 0.1091
   }
 }
