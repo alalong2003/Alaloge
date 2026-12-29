@@ -14,16 +14,6 @@
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.02324
   },
-  "Spot:ZAMAUSDT:bottom": {
-    "timestamp": 1798462914.6008615,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.02833
-  },
-  "Spot:CAKEUSDT:bottom": {
-    "timestamp": 1798462921.3326352,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 1.503
-  },
   "Spot:AAPLBUSDT:breakout": {
     "timestamp": 1798466536.2588134,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
