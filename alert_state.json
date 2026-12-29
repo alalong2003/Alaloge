@@ -173,5 +173,15 @@
     "timestamp": 1798578104.3190172,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.41385586086966963
+  },
+  "Spot:ALGOUSDT:retest": {
+    "timestamp": 1798581694.5261555,
+    "setup_type": "إعادة اختبار الاختراق",
+    "price": 0.1143
+  },
+  "Spot:KAIAUSDT:bottom": {
+    "timestamp": 1798581701.7480075,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.02377
   }
 }
