@@ -9,11 +9,6 @@
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 13.47
   },
-  "Spot:HYPEUSDT:bottom": {
-    "timestamp": 1798489894.784147,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 68.12
-  },
   "Spot:GOOGLBUSDT:trend": {
     "timestamp": 1798495313.3440444,
     "setup_type": "ارتداد من الدعم",
