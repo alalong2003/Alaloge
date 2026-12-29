@@ -9,25 +9,10 @@
     "setup_type": "اختراق وإعادة اختبار خط الاتجاه الهابط",
     "price": 348.1
   },
-  "Spot:DOTUSDT:bottom": {
-    "timestamp": 1798459302.4561284,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.518
-  },
   "Spot:XPLUSDT:bottom": {
     "timestamp": 1798470388.7317116,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.02324
-  },
-  "Spot:LUNCUSDT:bottom": {
-    "timestamp": 1798459331.1891558,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 3.45e-05
-  },
-  "Spot:ENAUSDT:bottom": {
-    "timestamp": 1798459339.4709704,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.1215
   },
   "Spot:ZAMAUSDT:bottom": {
     "timestamp": 1798462914.6008615,
