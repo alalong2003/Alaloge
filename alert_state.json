@@ -258,5 +258,10 @@
     "timestamp": 1798517197.1451895,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.3121
+  },
+  "Alpha:ALPHA_191USDT:breakout": {
+    "timestamp": 1798542090.955358,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.03974809
   }
 }
