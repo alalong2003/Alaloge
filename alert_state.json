@@ -190,9 +190,9 @@
     "price": 28.83
   },
   "Spot:TAOUSDT:bottom": {
-    "timestamp": 1798502779.1668615,
+    "timestamp": 1798516975.3088706,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 177.2
+    "price": 177.7
   },
   "Spot:INJUSDT:bottom": {
     "timestamp": 1798504295.4176416,
@@ -238,5 +238,25 @@
     "timestamp": 1798513361.736168,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.03419
+  },
+  "Spot:AAVEUSDT:retest": {
+    "timestamp": 1798516913.8951213,
+    "setup_type": "إعادة اختبار الاختراق",
+    "price": 98.23
+  },
+  "Spot:XRPUSDT:bottom": {
+    "timestamp": 1798516951.6954048,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.7712
+  },
+  "Spot:WIFUSDT:bottom": {
+    "timestamp": 1798516960.7441416,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.1099
+  },
+  "Spot:UNIUSDT:breakout": {
+    "timestamp": 1798516967.985883,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 4.825
   }
 }
