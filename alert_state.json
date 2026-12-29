@@ -9,16 +9,6 @@
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 13.47
   },
-  "Spot:TRUMPUSDT:bottom": {
-    "timestamp": 1798488104.4359765,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.735
-  },
-  "Spot:CBRSBUSDT:bottom": {
-    "timestamp": 1798488109.387472,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 122.43
-  },
   "Spot:HYPEUSDT:bottom": {
     "timestamp": 1798489894.784147,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
