@@ -140,7 +140,7 @@
     "price": 290.25
   },
   "Spot:TRXUSDT:bottom": {
-    "timestamp": 1798495379.791177,
+    "timestamp": 1798509737.0121143,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.2847
   },
@@ -203,5 +203,25 @@
     "timestamp": 1798506980.4022017,
     "setup_type": "ارتداد من الدعم",
     "price": 69.46
+  },
+  "Spot:LINKUSDT:bottom": {
+    "timestamp": 1798509728.857679,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 7.542
+  },
+  "Spot:CRVUSDT:bottom": {
+    "timestamp": 1798509745.8297184,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.1306
+  },
+  "Spot:ETCUSDT:bottom": {
+    "timestamp": 1798509752.7611294,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 4.7
+  },
+  "Spot:MUBARAKUSDT:bottom": {
+    "timestamp": 1798509759.5333102,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.02404
   }
 }
