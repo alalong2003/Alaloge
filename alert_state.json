@@ -19,26 +19,6 @@
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 63.3
   },
-  "Spot:STXUSDT:bottom": {
-    "timestamp": 1798466811.1318643,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.1722
-  },
-  "Spot:NVDABUSDT:bottom": {
-    "timestamp": 1798466828.251584,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 139.28
-  },
-  "Spot:AVAXUSDT:bottom": {
-    "timestamp": 1798466841.5249383,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 5.591
-  },
-  "Spot:IRENBUSDT:bottom": {
-    "timestamp": 1798466850.0991747,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 13.12
-  },
   "Spot:BMNRBUSDT:bottom": {
     "timestamp": 1798502785.9718604,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
