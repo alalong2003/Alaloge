@@ -203,5 +203,10 @@
     "timestamp": 1798502779.1668615,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 177.2
+  },
+  "Spot:INJUSDT:bottom": {
+    "timestamp": 1798504295.4176416,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 4.965
   }
 }
