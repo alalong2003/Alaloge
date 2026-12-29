@@ -4,35 +4,15 @@
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.003551
   },
-  "Spot:AAPLBUSDT:trend": {
-    "timestamp": 1798466560.9035745,
-    "setup_type": "اختراق وإعادة اختبار خط الاتجاه الهابط",
-    "price": 348.1
-  },
   "Spot:XPLUSDT:bottom": {
     "timestamp": 1798470388.7317116,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.02324
   },
-  "Spot:AAPLBUSDT:breakout": {
-    "timestamp": 1798466536.2588134,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 348.14
-  },
   "Spot:NBISBUSDT:bottom": {
     "timestamp": 1798477572.0648482,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 91.82
-  },
-  "Spot:INTCBUSDT:bottom": {
-    "timestamp": 1798466568.2948508,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 55.74
-  },
-  "Spot:QNTUSDT:bottom": {
-    "timestamp": 1798466584.2438161,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 114.29
   },
   "Spot:MSTRBUSDT:bottom": {
     "timestamp": 1798482730.1952977,
