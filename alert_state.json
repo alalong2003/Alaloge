@@ -4,11 +4,6 @@
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.003551
   },
-  "Spot:XPLUSDT:bottom": {
-    "timestamp": 1798470388.7317116,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.02324
-  },
   "Spot:NBISBUSDT:bottom": {
     "timestamp": 1798477572.0648482,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
