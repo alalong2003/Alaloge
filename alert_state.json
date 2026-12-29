@@ -14,11 +14,6 @@
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 13.47
   },
-  "Spot:HUMAUSDT:breakout": {
-    "timestamp": 1798482392.1540906,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 0.00546
-  },
   "Spot:TRUMPUSDT:bottom": {
     "timestamp": 1798488104.4359765,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
