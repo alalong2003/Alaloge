@@ -220,9 +220,9 @@
     "price": 4.7
   },
   "Spot:MUBARAKUSDT:bottom": {
-    "timestamp": 1798509759.5333102,
+    "timestamp": 1798520784.1603036,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.02404
+    "price": 0.02439
   },
   "Spot:ALGOUSDT:trend": {
     "timestamp": 1798510019.9574063,
