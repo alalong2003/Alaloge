@@ -100,9 +100,9 @@
     "price": 13.12
   },
   "Spot:BMNRBUSDT:bottom": {
-    "timestamp": 1798488116.9255006,
+    "timestamp": 1798502785.9718604,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 13.42
+    "price": 13.47
   },
   "Spot:INTWBUSDT:bottom": {
     "timestamp": 1798468606.6199694,
@@ -198,5 +198,10 @@
     "timestamp": 1798502568.3184235,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 28.83
+  },
+  "Spot:TAOUSDT:bottom": {
+    "timestamp": 1798502779.1668615,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 177.2
   }
 }
