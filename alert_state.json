@@ -9,11 +9,6 @@
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 13.47
   },
-  "Spot:GOOGLBUSDT:trend": {
-    "timestamp": 1798495313.3440444,
-    "setup_type": "ارتداد من الدعم",
-    "price": 290.25
-  },
   "Spot:TRXUSDT:bottom": {
     "timestamp": 1798509737.0121143,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
