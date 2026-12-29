@@ -19,21 +19,6 @@
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.707
   },
-  "Spot:AAVEUSDT:bottom": {
-    "timestamp": 1798498924.9369702,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 93.04
-  },
-  "Spot:ASTERUSDT:bottom": {
-    "timestamp": 1798498931.7785122,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.3924
-  },
-  "Spot:SAPIENUSDT:bottom": {
-    "timestamp": 1798498938.6463714,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.0403
-  },
   "Spot:PENDLEUSDT:breakout": {
     "timestamp": 1798502531.8348846,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
