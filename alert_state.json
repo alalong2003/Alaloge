@@ -133,5 +133,15 @@
     "timestamp": 1798668111.975606,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.7472
+  },
+  "Spot:ZKUSDT:retest": {
+    "timestamp": 1798671712.1677327,
+    "setup_type": "إعادة اختبار الاختراق",
+    "price": 0.00626
+  },
+  "Spot:MUBARAKUSDT:breakout": {
+    "timestamp": 1798671723.1524634,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.02714
   }
 }
