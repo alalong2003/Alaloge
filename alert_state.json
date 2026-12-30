@@ -1,9 +1,4 @@
 {
-  "Spot:PUMPUSDT:trend": {
-    "timestamp": 1798513317.7161875,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.003551
-  },
   "Spot:TAOUSDT:bottom": {
     "timestamp": 1798516975.3088706,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
@@ -13,11 +8,6 @@
     "timestamp": 1798520784.1603036,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.02439
-  },
-  "Spot:MEGAUSDT:bottom": {
-    "timestamp": 1798513361.736168,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.03419
   },
   "Spot:AAVEUSDT:retest": {
     "timestamp": 1798516913.8951213,
