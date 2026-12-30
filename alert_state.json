@@ -100,9 +100,9 @@
     "price": 0.015351
   },
   "Spot:ALGOUSDT:trend": {
-    "timestamp": 1798617715.4336615,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.119
+    "timestamp": 1798624933.5292397,
+    "setup_type": "كسر دعم كاذب",
+    "price": 0.1204
   },
   "Spot:ALGOUSDT:breakout": {
     "timestamp": 1798617730.656725,
