@@ -125,9 +125,9 @@
     "price": 0.2265
   },
   "Spot:SNXXBUSDT:trend": {
-    "timestamp": 1798626700.1741245,
-    "setup_type": "كسر دعم كاذب",
-    "price": 14.94
+    "timestamp": 1798639329.7832446,
+    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
+    "price": 15.12
   },
   "Spot:ARUSDT:breakout": {
     "timestamp": 1798632119.4962654,
@@ -138,5 +138,10 @@
     "timestamp": 1798635746.6192632,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 38.82
+  },
+  "Spot:COMPUSDT:breakout": {
+    "timestamp": 1798639322.2928085,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 10.28
   }
 }
