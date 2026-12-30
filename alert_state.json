@@ -123,5 +123,10 @@
     "timestamp": 1798618584.24869,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 950.2
+  },
+  "Spot:LDOUSDT:breakout": {
+    "timestamp": 1798621326.4576802,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.2265
   }
 }
