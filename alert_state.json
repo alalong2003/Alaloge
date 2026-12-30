@@ -88,5 +88,10 @@
     "timestamp": 1798611404.5864513,
     "setup_type": "ارتداد من الدعم",
     "price": 155.56
+  },
+  "Spot:BOMEUSDT:breakout": {
+    "timestamp": 1798611976.5415933,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.0004635
   }
 }
