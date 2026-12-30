@@ -128,5 +128,10 @@
     "timestamp": 1798621326.4576802,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
     "price": 0.2265
+  },
+  "Spot:SNXXBUSDT:trend": {
+    "timestamp": 1798626700.1741245,
+    "setup_type": "كسر دعم كاذب",
+    "price": 14.94
   }
 }
