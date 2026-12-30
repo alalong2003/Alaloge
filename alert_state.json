@@ -138,5 +138,10 @@
     "timestamp": 1798592505.0338633,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.05404
+  },
+  "Spot:WBTCUSDT:bottom": {
+    "timestamp": 1798596111.4596457,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 48193.19
   }
 }
