@@ -98,5 +98,25 @@
     "timestamp": 1798615581.865216,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.015351
+  },
+  "Spot:ALGOUSDT:trend": {
+    "timestamp": 1798617715.4336615,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 0.119
+  },
+  "Spot:ALGOUSDT:breakout": {
+    "timestamp": 1798617730.656725,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.1189
+  },
+  "Spot:DASHUSDT:breakout": {
+    "timestamp": 1798617750.1561835,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 32.4
+  },
+  "Spot:SENTUSDT:trend": {
+    "timestamp": 1798617762.3181274,
+    "setup_type": "ارتداد من الدعم",
+    "price": 0.02764
   }
 }
