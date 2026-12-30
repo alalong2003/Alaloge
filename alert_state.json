@@ -68,5 +68,20 @@
     "timestamp": 1798600606.6826413,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 3543.98
+  },
+  "Spot:GOOGLBUSDT:bottom": {
+    "timestamp": 1798610519.9232297,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 285.6
+  },
+  "Spot:NIGHTUSDT:breakout": {
+    "timestamp": 1798610527.6599572,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.04345
+  },
+  "Spot:JSTUSDT:trend": {
+    "timestamp": 1798610539.1875021,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 0.18695
   }
 }
