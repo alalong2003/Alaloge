@@ -4,11 +4,6 @@
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.003551
   },
-  "Spot:TRXUSDT:bottom": {
-    "timestamp": 1798509737.0121143,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.2847
-  },
   "Spot:GRAMUSDT:bottom": {
     "timestamp": 1798510012.8412218,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
@@ -18,21 +13,6 @@
     "timestamp": 1798516975.3088706,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 177.7
-  },
-  "Spot:LINKUSDT:bottom": {
-    "timestamp": 1798509728.857679,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 7.542
-  },
-  "Spot:CRVUSDT:bottom": {
-    "timestamp": 1798509745.8297184,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.1306
-  },
-  "Spot:ETCUSDT:bottom": {
-    "timestamp": 1798509752.7611294,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 4.7
   },
   "Spot:MUBARAKUSDT:bottom": {
     "timestamp": 1798520784.1603036,
