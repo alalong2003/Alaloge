@@ -128,5 +128,10 @@
     "timestamp": 1798626700.1741245,
     "setup_type": "كسر دعم كاذب",
     "price": 14.94
+  },
+  "Spot:ARUSDT:breakout": {
+    "timestamp": 1798632119.4962654,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 2.154
   }
 }
