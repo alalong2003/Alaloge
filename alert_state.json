@@ -4,11 +4,6 @@
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.003551
   },
-  "Spot:GRAMUSDT:bottom": {
-    "timestamp": 1798510012.8412218,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.707
-  },
   "Spot:TAOUSDT:bottom": {
     "timestamp": 1798516975.3088706,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
@@ -18,11 +13,6 @@
     "timestamp": 1798520784.1603036,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.02439
-  },
-  "Spot:ALGOUSDT:trend": {
-    "timestamp": 1798510019.9574063,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.1091
   },
   "Spot:LITEBUSDT:trend": {
     "timestamp": 1798510317.8061755,
