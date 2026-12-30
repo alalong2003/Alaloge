@@ -1,9 +1,4 @@
 {
-  "Spot:JSTUSDT:breakout": {
-    "timestamp": 1798555878.576059,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 0.18062
-  },
   "Spot:ASTSBUSDT:breakout": {
     "timestamp": 1798556794.3198037,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
