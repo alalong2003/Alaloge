@@ -133,5 +133,10 @@
     "timestamp": 1798632119.4962654,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
     "price": 2.154
+  },
+  "Spot:DRAMBUSDT:bottom": {
+    "timestamp": 1798635746.6192632,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 38.82
   }
 }
