@@ -1,14 +1,4 @@
 {
-  "Spot:ALGOUSDT:retest": {
-    "timestamp": 1798581694.5261555,
-    "setup_type": "إعادة اختبار الاختراق",
-    "price": 0.1143
-  },
-  "Spot:KAIAUSDT:bottom": {
-    "timestamp": 1798581701.7480075,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.02377
-  },
   "Spot:KORUBUSDT:bottom": {
     "timestamp": 1798588910.2520185,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
