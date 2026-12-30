@@ -133,5 +133,15 @@
     "timestamp": 1798588910.2520185,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 6.07
+  },
+  "Spot:SAPIENUSDT:bottom": {
+    "timestamp": 1798592498.1121135,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.03759
+  },
+  "Spot:POLUSDT:bottom": {
+    "timestamp": 1798592505.0338633,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.05404
   }
 }
