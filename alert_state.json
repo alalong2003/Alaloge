@@ -19,16 +19,6 @@
     "setup_type": "كسر دعم كاذب",
     "price": 0.1204
   },
-  "Spot:ALGOUSDT:breakout": {
-    "timestamp": 1798617730.656725,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 0.1189
-  },
-  "Spot:DASHUSDT:breakout": {
-    "timestamp": 1798617750.1561835,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 32.4
-  },
   "Spot:SENTUSDT:trend": {
     "timestamp": 1798622198.8337438,
     "setup_type": "اختراق مقاومة حقيقي",
