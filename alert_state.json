@@ -163,5 +163,15 @@
     "timestamp": 1798722114.8808205,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
     "price": 0.003834
+  },
+  "Spot:AVAXUSDT:retest": {
+    "timestamp": 1798725712.2477825,
+    "setup_type": "إعادة اختبار الاختراق",
+    "price": 5.728
+  },
+  "Spot:KAIAUSDT:retest": {
+    "timestamp": 1798725718.789168,
+    "setup_type": "إعادة اختبار الاختراق",
+    "price": 0.02522
   }
 }
