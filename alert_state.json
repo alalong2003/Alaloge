@@ -70,9 +70,9 @@
     "price": 0.02788
   },
   "Spot:ZECUSDT:trend": {
-    "timestamp": 1798618584.24869,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 950.2
+    "timestamp": 1798678976.6041298,
+    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
+    "price": 1006.9
   },
   "Spot:LDOUSDT:breakout": {
     "timestamp": 1798621326.4576802,
@@ -148,5 +148,25 @@
     "timestamp": 1798675317.7336233,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 95.4
+  },
+  "Spot:BNBUSDT:breakout": {
+    "timestamp": 1798678927.460196,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 474.4
+  },
+  "Spot:RAYUSDT:breakout": {
+    "timestamp": 1798678992.514479,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 1.3237
+  },
+  "Spot:RUNEUSDT:trend": {
+    "timestamp": 1798678999.1850722,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 0.51
+  },
+  "Spot:DASHUSDT:trend": {
+    "timestamp": 1798679014.3872921,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 35.12
   }
 }
