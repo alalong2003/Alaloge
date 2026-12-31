@@ -14,11 +14,6 @@
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.19126
   },
-  "Spot:SPKUSDT:trend": {
-    "timestamp": 1798615581.865216,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.015351
-  },
   "Spot:ALGOUSDT:trend": {
     "timestamp": 1798624933.5292397,
     "setup_type": "كسر دعم كاذب",
