@@ -193,5 +193,10 @@
     "timestamp": 1798682550.4229863,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 35.32
+  },
+  "Spot:ARKUSDT:trend": {
+    "timestamp": 1798683413.7494564,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 0.1358
   }
 }
