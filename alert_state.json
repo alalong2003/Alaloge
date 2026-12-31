@@ -9,21 +9,6 @@
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 1056.3
   },
-  "Spot:SNXXBUSDT:trend": {
-    "timestamp": 1798642966.492815,
-    "setup_type": "كسر دعم كاذب",
-    "price": 15.25
-  },
-  "Spot:AEROUSDT:retest": {
-    "timestamp": 1798642920.1578283,
-    "setup_type": "إعادة اختبار الاختراق",
-    "price": 0.4044
-  },
-  "Spot:AEROUSDT:breakout": {
-    "timestamp": 1798642932.4838672,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 0.404
-  },
   "Alpha:ALPHA_389USDT:breakout": {
     "timestamp": 1798662380.6511824,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
