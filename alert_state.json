@@ -14,11 +14,6 @@
     "setup_type": "كسر دعم كاذب",
     "price": 15.25
   },
-  "Spot:BABYUSDT:breakout": {
-    "timestamp": 1798641733.6912038,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 0.00501
-  },
   "Spot:AEROUSDT:retest": {
     "timestamp": 1798642920.1578283,
     "setup_type": "إعادة اختبار الاختراق",
