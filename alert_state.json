@@ -55,9 +55,9 @@
     "price": 0.02788
   },
   "Spot:ZECUSDT:trend": {
-    "timestamp": 1798689983.0930424,
-    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
-    "price": 996.2
+    "timestamp": 1798693323.7797298,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 1033.6
   },
   "Spot:LDOUSDT:breakout": {
     "timestamp": 1798621326.4576802,
@@ -208,5 +208,15 @@
     "timestamp": 1798689725.5761702,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.003698
+  },
+  "Spot:RWUSDUSDT:retest": {
+    "timestamp": 1798693327.3337617,
+    "setup_type": "إعادة اختبار الاختراق",
+    "price": 1.0001
+  },
+  "Spot:NVDABUSDT:bottom": {
+    "timestamp": 1798693333.488689,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 137.04
   }
 }
