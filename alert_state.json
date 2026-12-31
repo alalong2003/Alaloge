@@ -14,11 +14,6 @@
     "setup_type": "كسر دعم كاذب",
     "price": 0.1204
   },
-  "Spot:SENTUSDT:trend": {
-    "timestamp": 1798622198.8337438,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.02788
-  },
   "Spot:ZECUSDT:trend": {
     "timestamp": 1798704107.6621182,
     "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
