@@ -100,9 +100,9 @@
     "price": 5.025
   },
   "Spot:SOLUSDT:breakout": {
-    "timestamp": 1798679212.8522706,
+    "timestamp": 1798722108.033588,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 61.78
+    "price": 62.49
   },
   "Spot:BCHUSDT:breakout": {
     "timestamp": 1798679229.4872713,
@@ -163,5 +163,10 @@
     "timestamp": 1798700505.627492,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
     "price": 0.978
+  },
+  "Spot:PUMPUSDT:breakout": {
+    "timestamp": 1798722114.8808205,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.003834
   }
 }
