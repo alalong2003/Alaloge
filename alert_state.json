@@ -188,5 +188,15 @@
     "timestamp": 1798681311.737383,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
     "price": 1639.02
+  },
+  "Spot:RWUSDUSDT:breakout": {
+    "timestamp": 1798682530.776642,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 1.0
+  },
+  "Spot:SOXLBUSDT:bottom": {
+    "timestamp": 1798682550.4229863,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 35.32
   }
 }
