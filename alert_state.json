@@ -9,11 +9,6 @@
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 1056.3
   },
-  "Alpha:ALPHA_389USDT:breakout": {
-    "timestamp": 1798662380.6511824,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 0.0116876
-  },
   "Spot:MUBARAKUSDT:retest": {
     "timestamp": 1798668103.6481872,
     "setup_type": "إعادة اختبار الاختراق",
@@ -148,5 +143,10 @@
     "timestamp": 1798725718.789168,
     "setup_type": "إعادة اختبار الاختراق",
     "price": 0.02522
+  },
+  "Spot:KAVAUSDT:bottom": {
+    "timestamp": 1798749109.560927,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.02488
   }
 }
