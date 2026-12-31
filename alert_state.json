@@ -10,9 +10,9 @@
     "price": 3543.98
   },
   "Spot:GOOGLBUSDT:bottom": {
-    "timestamp": 1798610519.9232297,
+    "timestamp": 1798686138.5196207,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 285.6
+    "price": 282.52
   },
   "Spot:NIGHTUSDT:breakout": {
     "timestamp": 1798610527.6599572,
@@ -203,5 +203,15 @@
     "timestamp": 1798685193.2442143,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.04388
+  },
+  "Spot:SKHYBUSDT:bottom": {
+    "timestamp": 1798686118.7883976,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 117.44
+  },
+  "Spot:PUMPUSDT:trend": {
+    "timestamp": 1798686131.6986134,
+    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
+    "price": 0.003723
   }
 }
