@@ -9,16 +9,6 @@
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 1056.3
   },
-  "Spot:ZKUSDT:retest": {
-    "timestamp": 1798671712.1677327,
-    "setup_type": "إعادة اختبار الاختراق",
-    "price": 0.00626
-  },
-  "Spot:MUBARAKUSDT:breakout": {
-    "timestamp": 1798671723.1524634,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 0.02714
-  },
   "Spot:ENAUSDT:trend": {
     "timestamp": 1798679238.0300035,
     "setup_type": "كسر دعم كاذب",
