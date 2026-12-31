@@ -198,5 +198,10 @@
     "timestamp": 1798683413.7494564,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.1358
+  },
+  "Spot:NIGHTUSDT:trend": {
+    "timestamp": 1798685193.2442143,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 0.04388
   }
 }
