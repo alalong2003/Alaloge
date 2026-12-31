@@ -203,5 +203,10 @@
     "timestamp": 1798693333.488689,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 137.04
+  },
+  "Spot:ATOMUSDT:breakout": {
+    "timestamp": 1798700505.627492,
+    "setup_type": "بداية انفجار (مخاطرة عالية)",
+    "price": 0.978
   }
 }
