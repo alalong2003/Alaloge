@@ -9,11 +9,6 @@
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 282.52
   },
-  "Spot:NIGHTUSDT:breakout": {
-    "timestamp": 1798610527.6599572,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 0.04345
-  },
   "Spot:JSTUSDT:trend": {
     "timestamp": 1798623698.51125,
     "setup_type": "اختراق مقاومة حقيقي",
