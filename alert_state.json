@@ -55,9 +55,9 @@
     "price": 0.02788
   },
   "Spot:ZECUSDT:trend": {
-    "timestamp": 1798678976.6041298,
+    "timestamp": 1798689983.0930424,
     "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
-    "price": 1006.9
+    "price": 996.2
   },
   "Spot:LDOUSDT:breakout": {
     "timestamp": 1798621326.4576802,
