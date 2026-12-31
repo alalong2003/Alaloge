@@ -9,16 +9,6 @@
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 1056.3
   },
-  "Spot:MUBARAKUSDT:retest": {
-    "timestamp": 1798668103.6481872,
-    "setup_type": "إعادة اختبار الاختراق",
-    "price": 0.02622
-  },
-  "Spot:XRPUSDT:bottom": {
-    "timestamp": 1798668111.975606,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 0.7472
-  },
   "Spot:ZKUSDT:retest": {
     "timestamp": 1798671712.1677327,
     "setup_type": "إعادة اختبار الاختراق",
