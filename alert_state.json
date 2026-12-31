@@ -150,9 +150,9 @@
     "price": 0.51
   },
   "Spot:DASHUSDT:trend": {
-    "timestamp": 1798679014.3872921,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 35.12
+    "timestamp": 1798689717.187697,
+    "setup_type": "كسر دعم كاذب",
+    "price": 36.16
   },
   "Spot:UNIUSDT:trend": {
     "timestamp": 1798679201.882308,
@@ -205,8 +205,8 @@
     "price": 117.44
   },
   "Spot:PUMPUSDT:trend": {
-    "timestamp": 1798686131.6986134,
-    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
-    "price": 0.003723
+    "timestamp": 1798689725.5761702,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 0.003698
   }
 }
