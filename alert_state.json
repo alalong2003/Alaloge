@@ -1,9 +1,4 @@
 {
-  "Spot:SKHYBUSDT:bottom": {
-    "timestamp": 1798751777.9767954,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 115.46
-  },
   "Spot:PUMPUSDT:trend": {
     "timestamp": 1798753593.8484113,
     "setup_type": "اختراق مقاومة حقيقي",
