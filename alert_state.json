@@ -19,11 +19,6 @@
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.00375
   },
-  "Spot:RWUSDUSDT:retest": {
-    "timestamp": 1798693327.3337617,
-    "setup_type": "إعادة اختبار الاختراق",
-    "price": 1.0001
-  },
   "Spot:NVDABUSDT:bottom": {
     "timestamp": 1798779712.4751313,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
