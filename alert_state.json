@@ -14,11 +14,6 @@
     "setup_type": "كسر دعم كاذب",
     "price": 0.1317
   },
-  "Spot:COINBUSDT:bottom": {
-    "timestamp": 1798675317.7336233,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 95.4
-  },
   "Spot:BNBUSDT:breakout": {
     "timestamp": 1798678927.460196,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
