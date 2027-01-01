@@ -1,9 +1,4 @@
 {
-  "Spot:PUMPUSDT:trend": {
-    "timestamp": 1798753593.8484113,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.00375
-  },
   "Spot:NVDABUSDT:bottom": {
     "timestamp": 1798779712.4751313,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
