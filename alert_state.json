@@ -19,16 +19,6 @@
     "setup_type": "بداية انفجار (مخاطرة عالية)",
     "price": 62.49
   },
-  "Spot:RWUSDUSDT:breakout": {
-    "timestamp": 1798682530.776642,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 1.0
-  },
-  "Spot:SOXLBUSDT:bottom": {
-    "timestamp": 1798682550.4229863,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 35.32
-  },
   "Spot:ARKUSDT:trend": {
     "timestamp": 1798683413.7494564,
     "setup_type": "اختراق مقاومة حقيقي",
