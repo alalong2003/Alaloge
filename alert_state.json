@@ -19,11 +19,6 @@
     "setup_type": "بداية انفجار (مخاطرة عالية)",
     "price": 62.49
   },
-  "Spot:NIGHTUSDT:trend": {
-    "timestamp": 1798685193.2442143,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.04388
-  },
   "Spot:SKHYBUSDT:bottom": {
     "timestamp": 1798751777.9767954,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
