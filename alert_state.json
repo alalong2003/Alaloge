@@ -9,30 +9,15 @@
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 1056.3
   },
-  "Spot:ENAUSDT:trend": {
-    "timestamp": 1798679238.0300035,
-    "setup_type": "كسر دعم كاذب",
-    "price": 0.1317
-  },
   "Spot:DASHUSDT:trend": {
     "timestamp": 1798689717.187697,
     "setup_type": "كسر دعم كاذب",
     "price": 36.16
   },
-  "Spot:UNIUSDT:trend": {
-    "timestamp": 1798679201.882308,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 5.025
-  },
   "Spot:SOLUSDT:breakout": {
     "timestamp": 1798722108.033588,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
     "price": 62.49
-  },
-  "Spot:BCHUSDT:breakout": {
-    "timestamp": 1798679229.4872713,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 192.1
   },
   "Spot:LINKUSDT:breakout": {
     "timestamp": 1798680716.9275107,
