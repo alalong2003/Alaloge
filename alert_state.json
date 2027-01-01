@@ -73,5 +73,15 @@
     "timestamp": 1798772491.9569263,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 50.27
+  },
+  "Spot:DOTUSDT:bottom": {
+    "timestamp": 1798776127.708148,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.525
+  },
+  "Spot:SNDKBUSDT:bottom": {
+    "timestamp": 1798776133.1363487,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 84.35
   }
 }
