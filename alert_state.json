@@ -1,9 +1,4 @@
 {
-  "Spot:SOLUSDT:breakout": {
-    "timestamp": 1798722108.033588,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 62.49
-  },
   "Spot:SKHYBUSDT:bottom": {
     "timestamp": 1798751777.9767954,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
@@ -18,11 +13,6 @@
     "timestamp": 1798779712.4751313,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 135.7
-  },
-  "Spot:PUMPUSDT:breakout": {
-    "timestamp": 1798722114.8808205,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 0.003834
   },
   "Spot:AVAXUSDT:retest": {
     "timestamp": 1798725712.2477825,
