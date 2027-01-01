@@ -88,5 +88,10 @@
     "timestamp": 1798828277.9948053,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 34.39
+  },
+  "Spot:MEMEUSDT:trend": {
+    "timestamp": 1798836377.9117374,
+    "setup_type": "اختراق مقاومة حقيقي",
+    "price": 0.000403
   }
 }
