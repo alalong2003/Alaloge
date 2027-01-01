@@ -128,5 +128,10 @@
     "timestamp": 1798754512.3098774,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 0.0954
+  },
+  "Spot:TRUMPUSDT:bottom": {
+    "timestamp": 1798765314.4835436,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.738
   }
 }
