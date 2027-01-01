@@ -1,9 +1,4 @@
 {
-  "Spot:GOOGLBUSDT:bottom": {
-    "timestamp": 1798686138.5196207,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 282.52
-  },
   "Spot:ZECUSDT:trend": {
     "timestamp": 1798721180.8846188,
     "setup_type": "اختراق مقاومة حقيقي",
