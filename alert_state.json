@@ -1,9 +1,4 @@
 {
-  "Spot:BREVUSDT:trend": {
-    "timestamp": 1798786891.751227,
-    "setup_type": "اختراق مقاومة حقيقي",
-    "price": 0.07
-  },
   "Spot:HUMAUSDT:breakout": {
     "timestamp": 1798787180.7378197,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
