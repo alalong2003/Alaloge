@@ -68,5 +68,10 @@
     "timestamp": 1798836377.9117374,
     "setup_type": "اختراق مقاومة حقيقي",
     "price": 0.000403
+  },
+  "Spot:ANTBUSDT:bottom": {
+    "timestamp": 1798858893.386881,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 141.84
   }
 }
