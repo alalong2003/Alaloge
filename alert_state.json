@@ -1,14 +1,4 @@
 {
-  "Spot:NVDABUSDT:bottom": {
-    "timestamp": 1798779712.4751313,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 135.7
-  },
-  "Spot:MUBUSDT:bottom": {
-    "timestamp": 1798779718.3144054,
-    "setup_type": "صيد قاع (ارتداد مؤكد)",
-    "price": 683.84
-  },
   "Spot:TSLABUSDT:trend": {
     "timestamp": 1798780581.3494422,
     "setup_type": "ارتداد من الدعم",
