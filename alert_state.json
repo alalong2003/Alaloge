@@ -1,9 +1,4 @@
 {
-  "Spot:TIAUSDT:breakout": {
-    "timestamp": 1798801298.710947,
-    "setup_type": "بداية انفجار (مخاطرة عالية)",
-    "price": 0.2639
-  },
   "Spot:LINEAUSDT:breakout": {
     "timestamp": 1798812103.6918244,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
