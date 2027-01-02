@@ -1,9 +1,4 @@
 {
-  "Spot:HYPEUSDT:trend": {
-    "timestamp": 1798794099.519469,
-    "setup_type": "إعادة اختبار المقاومة بعد اختراقها",
-    "price": 70.5
-  },
   "Spot:TIAUSDT:breakout": {
     "timestamp": 1798801298.710947,
     "setup_type": "بداية انفجار (مخاطرة عالية)",
