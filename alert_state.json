@@ -28,5 +28,10 @@
     "timestamp": 1798858893.386881,
     "setup_type": "صيد قاع (ارتداد مؤكد)",
     "price": 141.84
+  },
+  "Spot:NIGHTUSDT:bottom": {
+    "timestamp": 1798887708.1933484,
+    "setup_type": "صيد قاع (ارتداد مؤكد)",
+    "price": 0.04124
   }
 }
